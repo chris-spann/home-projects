@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { signOutAction } from "@/app/actions/auth";
 import { requireUser } from "@/lib/auth/session";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
 import ChangePasswordForm from "./ChangePasswordForm";
@@ -25,6 +27,28 @@ export default async function AccountPage() {
           </p>
         </div>
         <ChangePasswordForm />
+      </section>
+      <section className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+        <Link
+          href="/rooms"
+          className="flex items-center justify-between px-5 py-3 hover:bg-[var(--accent-soft)]/40"
+        >
+          <span>
+            <span className="block font-medium">Rooms</span>
+            <span className="text-sm text-[var(--muted)]">Add, rename and colour rooms</span>
+          </span>
+          <span aria-hidden="true" className="text-[var(--muted)]">
+            →
+          </span>
+        </Link>
+        <form action={signOutAction}>
+          <button
+            type="submit"
+            className="w-full px-5 py-3 text-left font-medium text-[var(--danger)] hover:bg-[var(--danger)]/5"
+          >
+            Sign out
+          </button>
+        </form>
       </section>
     </div>
   );

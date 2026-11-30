@@ -118,7 +118,13 @@ export default function ProjectsView({
         </div>
       ) : (
         <>
-          <div className="flex justify-end gap-2">
+          <div className="flex items-center justify-end gap-2">
+            <Link
+              href="/graph"
+              className="mr-auto inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent)] hover:text-[var(--accent)]"
+            >
+              <span aria-hidden="true">⇢</span> Dependency map
+            </Link>
             <button
               type="button"
               onClick={expandAll}
@@ -267,9 +273,18 @@ function ProjectSection({
         }
         after={
           epic ? (
-            <span className="shrink-0 font-mono text-xs text-[var(--muted)]">
-              {issueKey(epic.key)}
-            </span>
+            <>
+              <span className="shrink-0 font-mono text-xs text-[var(--muted)]">
+                {issueKey(epic.key)}
+              </span>
+              <Link
+                href={`/graph?project=${epic.id}`}
+                title="Dependency map for this project"
+                className="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium text-[var(--muted)] normal-case hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+              >
+                ⇢ Map
+              </Link>
+            </>
           ) : null
         }
       />

@@ -76,7 +76,9 @@ describe("issues components render", () => {
     );
     expect(html).toContain("Blocked by 1");
     expect(html).toContain("On hold");
-    expect(html).toContain("HP-2");
+    // Issue keys are an opt-in column now; hidden by default.
+    expect(html).not.toContain("HP-2");
+    expect(html).toContain("Kitchen remodel");
   });
 
   it("renders form and detail", () => {

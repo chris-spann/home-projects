@@ -1,4 +1,5 @@
 // "Dependencies" (blocked by / blocks) and "Related" sections of the issue detail page.
+import Link from "next/link";
 import { issueKey, type IssueDetail, type IssueWithMeta } from "@/lib/types";
 import { SECTION_COLORS } from "@/lib/ui";
 import { findLink, type LinkDirection, type PickableIssue } from "@/lib/issues-view/links";
@@ -47,6 +48,12 @@ function LinkedList({
   );
 }
 
+/** The dependency map, filtered to this issue's project when it has one. */
+function mapHref(detail: IssueDetail): string {
+  const root = detail.issue.type === "epic" ? detail.issue : detail.ancestors[0];
+  return root?.type === "epic" ? `/graph?project=${root.id}` : "/graph";
+}
+
 export function DependenciesSection({
   detail,
   candidates,
@@ -66,6 +73,14 @@ export function DependenciesSection({
         title="Dependencies"
         color={SECTION_COLORS[0]}
         count={blockedBy.length + blocks.length}
+        action={
+          <Link
+            href={mapHref(detail)}
+            className="rounded-md px-2 py-1 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
+          >
+            ⇢ View in map
+          </Link>
+        }
       />
       <h3 className="eyebrow mb-1">
         Blocked by{openBlockers > 0 ? ` · ${openBlockers} open` : ""}

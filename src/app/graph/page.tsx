@@ -6,7 +6,7 @@ import { getGraph } from "@/lib/repo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Dependencies · Home Projects" };
+export const metadata: Metadata = { title: "Dependency map · Home Projects" };
 
 export default async function GraphPage({
   searchParams,
@@ -24,7 +24,13 @@ export default async function GraphPage({
   return (
     <div>
       <div className="mb-4">
-        <h1 className="text-xl font-semibold">Dependencies</h1>
+        <nav aria-label="Breadcrumb" className="mb-1 text-xs text-[var(--muted)]">
+          <Link href="/projects" className="hover:text-[var(--accent)]">
+            Projects
+          </Link>{" "}
+          / Dependency map
+        </nav>
+        <h1 className="text-xl font-semibold">Dependency map</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
           What blocks what. Arrows point from a task to the work it holds up.
         </p>

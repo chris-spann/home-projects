@@ -43,7 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </span>
                   <Link
                     href="/issues/new"
-                    className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm whitespace-nowrap text-white hover:opacity-90"
+                    className="hidden rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm whitespace-nowrap text-white hover:opacity-90 md:inline-block"
                   >
                     + New
                   </Link>

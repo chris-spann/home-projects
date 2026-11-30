@@ -141,10 +141,12 @@ export default function IssueTable({
             >
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-                    <IssueKey type={i.type} issueKeyNum={i.key} />
-                    {parent && <span className="truncate">· {parent.title}</span>}
-                  </div>
+                  {parent && (
+                    <div className="flex items-center gap-1 truncate text-xs text-[var(--muted)]">
+                      <TypeGlyph type={parent.type} />
+                      {parent.title}
+                    </div>
+                  )}
                   <Link href={`/issues/${i.id}`} className="mt-0.5 block font-medium">
                     {i.title}
                     {i.childCount > 0 && (
