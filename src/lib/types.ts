@@ -1,0 +1,223 @@
+// Shared domain types. Everything UI and server code passes around lives here.
+// Dates are ISO strings ("2026-12-01" for date-only, full ISO for timestamps) so values
+// cross the server/client boundary unchanged.
+
+export type IssueType = "epic" | "task" | "subtask";
+export type IssueStatus = "backlog" | "todo" | "in_progress" | "done" | "wont_do";
+export type Priority = "low" | "medium" | "high" | "urgent";
+export type LinkType = "blocks" | "relates";
+export type QuoteStatus = "pending" | "accepted" | "rejected";
+export type AttachmentKind = "photo" | "before" | "after" | "receipt" | "doc";
+export type RecurrenceAnchor = "completion" | "due";
+export type ActivityAction =
+  | "created"
+  | "updated"
+  | "deleted"
+  | "link_added"
+  | "link_removed"
+  | "attachment_added"
+  | "attachment_removed"
+  | "quote_added"
+  | "quote_updated"
+  | "recurred";
+
+export const ISSUE_TYPES: { value: IssueType; label: string }[] = [
+  { value: "epic", label: "Project" },
+  { value: "task", label: "Task" },
+  { value: "subtask", label: "Subtask" },
+];
+
+export const ISSUE_STATUSES: { value: IssueStatus; label: string }[] = [
+  { value: "backlog", label: "Backlog" },
+  { value: "todo", label: "To Do" },
+  { value: "in_progress", label: "In Progress" },
+  { value: "done", label: "Done" },
+  { value: "wont_do", label: "Won't Do" },
+];
+
+/** Statuses that count as finished: they no longer block anything. */
+export const CLOSED_STATUSES: IssueStatus[] = ["done", "wont_do"];
+
+export const PRIORITIES: { value: Priority; label: string }[] = [
+  { value: "urgent", label: "Urgent" },
+  { value: "high", label: "High" },
+  { value: "medium", label: "Medium" },
+  { value: "low", label: "Low" },
+];
+
+export const ATTACHMENT_KINDS: { value: AttachmentKind; label: string }[] = [
+  { value: "photo", label: "Photo" },
+  { value: "before", label: "Before" },
+  { value: "after", label: "After" },
+  { value: "receipt", label: "Receipt" },
+  { value: "doc", label: "Document" },
+];
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+}
+
+export interface Room {
+  id: string;
+  name: string;
+  color: string | null;
+}
+
+export interface Vendor {
+  id: string;
+  name: string;
+  trade: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  notes: string | null;
+}
+
+export interface Issue {
+  id: string;
+  key: number; // display as `HP-${key}`
+  type: IssueType;
+  parentId: string | null;
+  title: string;
+  description: string | null;
+  status: IssueStatus;
+  priority: Priority;
+  rank: string;
+  roomId: string | null;
+  vendorId: string | null;
+  assigneeId: string | null;
+  startDate: string | null;
+  dueDate: string | null;
+  estCostCents: number | null;
+  actualCostCents: number | null;
+  estDurationDays: number | null;
+  onHold: boolean;
+  onHoldReason: string | null;
+  recurrenceDays: number | null;
+  recurrenceAnchor: RecurrenceAnchor | null;
+  recurrenceSeriesId: string | null;
+  createdBy: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CostRollup {
+  /** Own cost plus all descendants' costs. Null parts count as 0. */
+  estCents: number;
+  actualCents: number;
+  /** actual - est, only over issues that have BOTH an estimate and an actual. */
+  varianceCents: number;
+}
+
+/** An issue as shown in lists/graphs: the row plus derived state. */
+export interface IssueWithMeta extends Issue {
+  /** Derived: true if any "blocks" source of this issue is not in CLOSED_STATUSES. */
+  blocked: boolean;
+  /** Ids of open issues blocking this one. */
+  openBlockerIds: string[];
+  /** Ids of issues this one blocks (any status). */
+  blockingIds: string[];
+  childCount: number;
+  doneChildCount: number;
+  rollup: CostRollup;
+  roomName: string | null;
+  vendorName: string | null;
+  assigneeName: string | null;
+}
+
+export interface IssueLink {
+  id: string;
+  sourceId: string;
+  targetId: string;
+  type: LinkType;
+}
+
+export interface Quote {
+  id: string;
+  issueId: string;
+  vendorId: string;
+  vendorName: string;
+  amountCents: number;
+  status: QuoteStatus;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface Attachment {
+  id: string;
+  issueId: string;
+  s3Key: string;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  kind: AttachmentKind;
+  uploadedBy: string | null;
+  createdAt: string;
+}
+
+export interface ActivityEntry {
+  id: string;
+  issueId: string;
+  actorId: string | null;
+  actorName: string | null;
+  action: ActivityAction;
+  field: string | null;
+  oldValue: string | null;
+  newValue: string | null;
+  at: string;
+}
+
+export interface IssueDetail {
+  issue: IssueWithMeta;
+  parent: IssueWithMeta | null;
+  /** Ancestors from root epic down to the direct parent. */
+  ancestors: IssueWithMeta[];
+  children: IssueWithMeta[];
+  blockedBy: IssueWithMeta[]; // sources of "blocks" links into this issue
+  blocks: IssueWithMeta[]; // targets of "blocks" links out of this issue
+  related: IssueWithMeta[];
+  /** Raw links touching this issue, so the UI can remove them by id. */
+  links: IssueLink[];
+  quotes: Quote[];
+  attachments: Attachment[];
+  activity: ActivityEntry[];
+}
+
+export interface IssueFilter {
+  status?: IssueStatus[];
+  type?: IssueType[];
+  roomId?: string;
+  vendorId?: string;
+  assigneeId?: string;
+  parentId?: string | null; // null = top level only
+  blocked?: boolean;
+  /** "Ready to work": status todo/backlog, not blocked, not on hold. */
+  ready?: boolean;
+  search?: string;
+}
+
+/** Fields a user can set when creating an issue. Server owns id/key/rank/timestamps. */
+export type IssueInput = {
+  type: IssueType;
+  title: string;
+} & Partial<
+  Omit<
+    Issue,
+    | "id"
+    | "key"
+    | "rank"
+    | "type"
+    | "title"
+    | "createdBy"
+    | "completedAt"
+    | "createdAt"
+    | "updatedAt"
+  >
+>;
+
+export type IssuePatch = Partial<Omit<IssueInput, "recurrenceSeriesId">>;
+
+export const issueKey = (key: number) => `HP-${key}`;

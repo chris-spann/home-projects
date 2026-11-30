@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+build
+.DS_Store
+.env*.local
+next-env.d.ts
+*.tsbuildinfo
+# Local PGlite database (real data — not recoverable from git)
+/data
+# Agent worktrees
+.claude/
+/logs
+# SST
+.sst

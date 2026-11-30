@@ -1,0 +1,165 @@
+// Database schema. Must stay compatible with BOTH local PGlite and Aurora DSQL:
+//  - No foreign keys (DSQL doesn't support them) — referential integrity is enforced in src/lib/repo.
+//  - No JSON/JSONB columns, no sequences/serial — ids are app-generated UUIDs.
+//  - Money is stored as integer cents.
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const id = () => uuid("id").primaryKey().defaultRandom();
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updatedAt = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
+
+export const users = pgTable(
+  "users",
+  {
+    id: id(),
+    email: text("email").notNull(),
+    name: text("name").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("users_email_idx").on(t.email)],
+);
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    // sha256 of the session token; the raw token only lives in the cookie.
+    id: text("id").primaryKey(),
+    userId: uuid("user_id").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+export const rooms = pgTable("rooms", {
+  id: id(),
+  name: text("name").notNull(),
+  color: text("color"), // hex, e.g. "#2563eb"
+  createdAt: createdAt(),
+});
+
+export const vendors = pgTable("vendors", {
+  id: id(),
+  name: text("name").notNull(),
+  trade: text("trade"), // "Plumber", "Electrician", ...
+  phone: text("phone"),
+  email: text("email"),
+  website: text("website"),
+  notes: text("notes"),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const issues = pgTable(
+  "issues",
+  {
+    id: id(),
+    // Short human key like "HP-42", assigned by the repo on create (max+1).
+    key: integer("key").notNull(),
+    type: text("type").notNull(), // IssueType
+    parentId: uuid("parent_id"), // epic -> task -> subtask
+    title: text("title").notNull(),
+    description: text("description"),
+    status: text("status").notNull(), // IssueStatus
+    priority: text("priority").notNull(), // Priority
+    rank: text("rank").notNull(), // fractional-indexing key, global order
+    roomId: uuid("room_id"),
+    vendorId: uuid("vendor_id"),
+    assigneeId: uuid("assignee_id"),
+    startDate: date("start_date"),
+    dueDate: date("due_date"),
+    estCostCents: integer("est_cost_cents"),
+    actualCostCents: integer("actual_cost_cents"),
+    estDurationDays: integer("est_duration_days"), // used for critical path
+    onHold: boolean("on_hold").notNull().default(false),
+    onHoldReason: text("on_hold_reason"),
+    // Recurrence: when an issue with recurrenceDays is marked done, the repo creates the
+    // next instance due `recurrenceDays` after completion (or after the due date, per anchor).
+    recurrenceDays: integer("recurrence_days"),
+    recurrenceAnchor: text("recurrence_anchor"), // "completion" | "due"
+    recurrenceSeriesId: uuid("recurrence_series_id"),
+    createdBy: uuid("created_by"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("issues_key_idx").on(t.key),
+    index("issues_parent_idx").on(t.parentId),
+    index("issues_status_idx").on(t.status),
+  ],
+);
+
+// One directed row per relationship. type "blocks": source blocks target
+// (target can't really start until source is done). "relates" is undirected in meaning.
+export const issueLinks = pgTable(
+  "issue_links",
+  {
+    id: id(),
+    sourceId: uuid("source_id").notNull(),
+    targetId: uuid("target_id").notNull(),
+    type: text("type").notNull(), // LinkType
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("issue_links_unique_idx").on(t.sourceId, t.targetId, t.type),
+    index("issue_links_target_idx").on(t.targetId),
+  ],
+);
+
+export const quotes = pgTable(
+  "quotes",
+  {
+    id: id(),
+    issueId: uuid("issue_id").notNull(),
+    vendorId: uuid("vendor_id").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    status: text("status").notNull(), // QuoteStatus
+    notes: text("notes"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("quotes_issue_idx").on(t.issueId)],
+);
+
+export const attachments = pgTable(
+  "attachments",
+  {
+    id: id(),
+    issueId: uuid("issue_id").notNull(),
+    s3Key: text("s3_key").notNull(),
+    filename: text("filename").notNull(),
+    contentType: text("content_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    kind: text("kind").notNull(), // AttachmentKind
+    uploadedBy: uuid("uploaded_by"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("attachments_issue_idx").on(t.issueId)],
+);
+
+// Append-only history, written in the same transaction as each mutation.
+export const activity = pgTable(
+  "activity",
+  {
+    id: id(),
+    issueId: uuid("issue_id").notNull(),
+    actorId: uuid("actor_id"),
+    action: text("action").notNull(), // ActivityAction
+    field: text("field"),
+    oldValue: text("old_value"),
+    newValue: text("new_value"),
+    at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("activity_issue_idx").on(t.issueId, t.at)],
+);

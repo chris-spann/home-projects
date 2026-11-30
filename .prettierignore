@@ -1,0 +1,15 @@
+node_modules
+.next
+.next-test
+.claude
+out
+build
+public/uploads
+db
+logs
+package-lock.json
+*.tsbuildinfo
+next-env.d.ts
+data
+.sst
+drizzle/meta
