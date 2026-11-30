@@ -1,50 +1,83 @@
 "use server";
 // CONTRACT: signatures fixed. Implementation owned by the data/logic work.
 // Each action: requireUser(), validate with zod, call src/lib/repo, revalidatePath, return ActionResult.
+import { requireUser } from "@/lib/auth/session";
+import {
+  idSchema,
+  issueInputSchema,
+  issuePatchSchema,
+  linkTypeSchema,
+  nullableIdSchema,
+} from "@/lib/domain/schemas";
+import * as repo from "@/lib/repo";
+import { parse, runAction } from "@/lib/repo/action-support";
 import type { Issue, IssueInput, IssueLink, IssuePatch, LinkType } from "@/lib/types";
 import type { ActionResult } from "./result";
 
-const notYet = { ok: false as const, error: "Not implemented yet" };
-
 export async function createIssueAction(input: IssueInput): Promise<ActionResult<Issue>> {
-  void input;
-  return notYet;
+  const user = await requireUser();
+  return runAction("createIssue", () => repo.createIssue(parse(issueInputSchema, input), user.id));
 }
+
 export async function updateIssueAction(
   id: string,
   patch: IssuePatch,
 ): Promise<ActionResult<Issue>> {
-  void id;
-  void patch;
-  return notYet;
+  const user = await requireUser();
+  return runAction("updateIssue", () =>
+    repo.updateIssue(parse(idSchema, id), parse(issuePatchSchema, patch), user.id),
+  );
 }
+
 export async function deleteIssueAction(id: string): Promise<ActionResult> {
-  void id;
-  return notYet;
+  const user = await requireUser();
+  return runAction("deleteIssue", async () => {
+    const { deletedS3Keys } = await repo.deleteIssue(parse(idSchema, id), user.id);
+    // TODO(integration): delete returned S3 keys via @/lib/s3
+    void deletedS3Keys;
+  });
 }
+
 /** Place `id` between afterId and beforeId in the global rank order (either may be null). */
 export async function moveIssueAction(
   id: string,
   afterId: string | null,
   beforeId: string | null,
 ): Promise<ActionResult<Issue>> {
-  void id;
-  void afterId;
-  void beforeId;
-  return notYet;
+  const user = await requireUser();
+  return runAction("moveIssue", () =>
+    repo.moveIssue(
+      parse(idSchema, id),
+      parse(nullableIdSchema, afterId),
+      parse(nullableIdSchema, beforeId),
+      user.id,
+    ),
+  );
 }
+
 /** For "blocks": sourceId blocks targetId. A cycle returns ok:false with a readable error. */
 export async function addLinkAction(
   sourceId: string,
   targetId: string,
   type: LinkType,
 ): Promise<ActionResult<IssueLink>> {
-  void sourceId;
-  void targetId;
-  void type;
-  return notYet;
+  const user = await requireUser();
+  return runAction(
+    "addLink",
+    () =>
+      repo.addLink(
+        parse(idSchema, sourceId),
+        parse(idSchema, targetId),
+        parse(linkTypeSchema, type),
+        user.id,
+      ),
+    ["/graph"],
+  );
 }
+
 export async function removeLinkAction(linkId: string): Promise<ActionResult> {
-  void linkId;
-  return notYet;
+  const user = await requireUser();
+  return runAction("removeLink", () => repo.removeLink(parse(idSchema, linkId), user.id), [
+    "/graph",
+  ]);
 }

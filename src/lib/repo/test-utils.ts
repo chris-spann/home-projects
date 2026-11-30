@@ -1,0 +1,26 @@
+// Test helpers: one in-memory PGlite per test file, wiped between tests.
+import { sql } from "drizzle-orm";
+import { createPgliteDb, type Db } from "@/lib/db/client";
+import { setDbForTests } from "./db";
+
+const TABLES = [
+  "activity",
+  "attachments",
+  "quotes",
+  "issue_links",
+  "issues",
+  "vendors",
+  "rooms",
+  "sessions",
+  "users",
+];
+
+export async function setupTestDb(): Promise<Db> {
+  const db = await createPgliteDb();
+  setDbForTests(db);
+  return db;
+}
+
+export async function resetTestDb(db: Db): Promise<void> {
+  for (const table of TABLES) await db.execute(sql.raw(`DELETE FROM ${table}`));
+}
