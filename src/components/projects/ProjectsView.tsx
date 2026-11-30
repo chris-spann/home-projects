@@ -339,12 +339,12 @@ function ProjectSection({
                   <tr className="border-b border-[var(--border)] text-left text-xs tracking-wide text-[var(--muted)] uppercase">
                     <th className="px-3 py-2">Item</th>
                     <th className="px-1.5 py-2">Status</th>
-                    <th className="px-1.5 py-2">Priority</th>
-                    <th className="px-1.5 py-2">Who</th>
-                    <th className="px-1.5 py-2 text-right">Est.</th>
-                    <th className="px-1.5 py-2 text-right">Actual</th>
-                    <th className="px-1.5 py-2">Due</th>
-                    <th className="w-20 px-1.5 py-2"></th>
+                    <th className="hidden px-1.5 py-2 md:table-cell">Priority</th>
+                    <th className="hidden px-1.5 py-2 md:table-cell">Who</th>
+                    <th className="hidden px-1.5 py-2 text-right md:table-cell">Est.</th>
+                    <th className="hidden px-1.5 py-2 text-right md:table-cell">Actual</th>
+                    <th className="hidden px-1.5 py-2 md:table-cell">Due</th>
+                    <th className="hidden w-20 px-1.5 py-2 md:table-cell"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -417,7 +417,7 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
             >
               <td className="px-3 py-2 align-middle">
                 <div
-                  className="flex min-w-64 items-center gap-1.5"
+                  className="flex min-w-0 items-center gap-1.5 md:min-w-64"
                   style={{ paddingLeft: `${n.depth * 1.25}rem` }}
                 >
                   {hasKids ? (
@@ -482,26 +482,28 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
                 />
               </td>
               <td
-                className={`px-1.5 py-2 align-middle whitespace-nowrap ${PRIORITY_COLOR[issue.priority]}`}
+                className={`hidden px-1.5 py-2 align-middle whitespace-nowrap md:table-cell ${PRIORITY_COLOR[issue.priority]}`}
               >
                 <span aria-hidden="true" className="mr-1 text-[10px]">
                   {PRIORITY_GLYPH[issue.priority]}
                 </span>
                 {PRIORITY_LABEL[issue.priority]}
               </td>
-              <td className="px-1.5 py-2 align-middle whitespace-nowrap text-[var(--muted)]">
+              <td className="hidden px-1.5 py-2 align-middle whitespace-nowrap text-[var(--muted)] md:table-cell">
                 {issue.assigneeName ?? "—"}
               </td>
-              <td className="px-1.5 py-2 text-right align-middle whitespace-nowrap">
+              <td className="hidden px-1.5 py-2 text-right align-middle whitespace-nowrap md:table-cell">
                 {formatCents(issue.rollup.estCents || null)}
               </td>
-              <td className="px-1.5 py-2 text-right align-middle whitespace-nowrap">
+              <td className="hidden px-1.5 py-2 text-right align-middle whitespace-nowrap md:table-cell">
                 {formatCents(issue.rollup.actualCents || null)}
               </td>
-              <td className={`px-1.5 py-2 align-middle whitespace-nowrap ${DUE_CLASS[due]}`}>
+              <td
+                className={`hidden px-1.5 py-2 align-middle whitespace-nowrap md:table-cell ${DUE_CLASS[due]}`}
+              >
                 {formatDate(issue.dueDate, rows.today)}
               </td>
-              <td className="px-1.5 py-2 text-right align-middle whitespace-nowrap">
+              <td className="hidden px-1.5 py-2 text-right align-middle whitespace-nowrap md:table-cell">
                 {issue.type === "task" && (
                   <Link
                     href={`/issues/new?parent=${issue.id}`}

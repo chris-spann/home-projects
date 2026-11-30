@@ -16,6 +16,7 @@ import {
   type NodeMouseHandler,
   type NodeTypes,
   type OnBeforeDelete,
+  type FitViewOptions,
 } from "@xyflow/react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useMemo, useState, useTransition } from "react";
@@ -76,6 +77,12 @@ function GraphCanvas({
 }: DependencyGraphProps) {
   const router = useRouter();
   const { fitView } = useReactFlow();
+  // On a phone, fitting the whole graph makes cards unreadably small. Keep a readable floor and
+  // let people pan/pinch instead.
+  const fitOptions = (): FitViewOptions => ({
+    padding: FIT_PADDING,
+    minZoom: typeof window !== "undefined" && window.innerWidth < 768 ? 0.7 : undefined,
+  });
   const { confirm, dialog } = useConfirm();
   const [pending, startTransition] = useTransition();
 
@@ -192,7 +199,7 @@ function GraphCanvas({
   }
 
   // Re-frame when the set of visible things changes (filters, new link), not on every refresh.
-  const refit = useEffectEvent(() => void fitView({ padding: FIT_PADDING, duration: 250 }));
+  const refit = useEffectEvent(() => void fitView({ ...fitOptions(), duration: 250 }));
   useEffect(() => {
     const frame = requestAnimationFrame(refit);
     return () => cancelAnimationFrame(frame);
@@ -316,7 +323,7 @@ function GraphCanvas({
         />
         <button
           type="button"
-          onClick={() => void fitView({ padding: FIT_PADDING, duration: 250 })}
+          onClick={() => void fitView({ ...fitOptions(), duration: 250 })}
           className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--muted)] transition-colors hover:border-[var(--accent)]"
         >
           ⤢ Fit view
@@ -368,7 +375,7 @@ function GraphCanvas({
             minZoom={0.2}
             maxZoom={1.75}
             fitView
-            fitViewOptions={{ padding: FIT_PADDING }}
+            fitViewOptions={fitOptions()}
             className="bg-[var(--bg)]/40"
           >
             <Background gap={20} size={1} color="#e4e1da" />

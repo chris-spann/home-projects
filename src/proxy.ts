@@ -35,6 +35,6 @@ export const config = {
   matcher: [
     // Everything except Next internals, static files, and the local-dev upload endpoint (it
     // checks auth itself, and going through proxy would buffer/truncate bodies over 10 MB).
-    "/((?!_next/static|_next/image|api/attachments/upload|favicon\\.ico|icon\\.svg|robots\\.txt|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|css|js|map|txt|woff2?)$).*)",
+    "/((?!_next/static|_next/image|api/attachments/upload|favicon\\.ico|icon\\.svg|manifest\\.webmanifest|robots\\.txt|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|css|js|map|txt|woff2?)$).*)",
   ],
 };

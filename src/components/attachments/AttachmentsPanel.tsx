@@ -46,6 +46,7 @@ export default function AttachmentsPanel({
   const router = useRouter();
   const { confirm, dialog } = useConfirm();
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<AttachmentKind>("photo");
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   const [added, setAdded] = useState<Attachment[]>([]);
@@ -120,6 +121,7 @@ export default function AttachmentsPanel({
     }));
     setJobs((js) => [...js, ...newJobs]);
     if (inputRef.current) inputRef.current.value = "";
+    if (cameraRef.current) cameraRef.current.value = "";
     // One at a time keeps memory down (HEIC conversion is heavy) and is plenty fast here.
     for (let i = 0; i < files.length; i++) await uploadOne(files[i], uploadKind, newJobs[i].id);
     router.refresh();
@@ -177,6 +179,15 @@ export default function AttachmentsPanel({
             ))}
           </select>
         </div>
+        {/* Phones: opens the camera directly. */}
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="hidden"
+          onChange={(e) => void handleFiles(e.target.files)}
+        />
         <input
           ref={inputRef}
           type="file"
@@ -187,12 +198,20 @@ export default function AttachmentsPanel({
         />
         <button
           type="button"
-          onClick={() => inputRef.current?.click()}
-          className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm text-white hover:opacity-90"
+          onClick={() => cameraRef.current?.click()}
+          className="hidden rounded-lg bg-[var(--accent)] px-3 py-2 text-sm text-white hover:opacity-90 pointer-coarse:inline-flex"
         >
-          Upload files…
+          📷 Take photo
         </button>
-        <span className="pb-1.5 text-xs text-[var(--muted)]">
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm text-white hover:opacity-90 pointer-coarse:border pointer-coarse:border-[var(--accent)] pointer-coarse:bg-[var(--surface)] pointer-coarse:py-2 pointer-coarse:text-[var(--accent)]"
+        >
+          <span className="pointer-coarse:hidden">Upload files…</span>
+          <span className="hidden pointer-coarse:inline">Choose photos / files</span>
+        </button>
+        <span className="pb-1.5 text-xs text-[var(--muted)] pointer-coarse:hidden">
           or drop them here · up to {formatBytes(MAX_UPLOAD_BYTES)} each
         </span>
       </div>

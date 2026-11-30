@@ -83,29 +83,32 @@ export default function IssueFilters({
   return (
     <div className="mb-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <FilterPill href={listHref(params, { status: null })} active={params.status === null}>
-          All ({counts.all})
-        </FilterPill>
-        {ISSUE_STATUSES.map((s) => (
-          <FilterPill
-            key={s.value}
-            href={listHref(params, { status: params.status === s.value ? null : s.value })}
-            active={params.status === s.value}
-          >
-            {s.label} ({counts[s.value]})
+        {/* Phones: status pills scroll sideways in one row instead of wrapping. */}
+        <div className="-mx-4 flex min-w-0 basis-full [scrollbar-width:none] gap-2 overflow-x-auto px-4 whitespace-nowrap md:mx-0 md:basis-auto md:flex-wrap md:overflow-visible md:px-0">
+          <FilterPill href={listHref(params, { status: null })} active={params.status === null}>
+            All ({counts.all})
           </FilterPill>
-        ))}
-        <FilterPill
-          href={listHref(params, { showDone: !params.showDone })}
-          active={params.showDone}
-        >
-          {params.showDone ? "✓ " : ""}Show done
-        </FilterPill>
+          {ISSUE_STATUSES.map((s) => (
+            <FilterPill
+              key={s.value}
+              href={listHref(params, { status: params.status === s.value ? null : s.value })}
+              active={params.status === s.value}
+            >
+              {s.label} ({counts[s.value]})
+            </FilterPill>
+          ))}
+          <FilterPill
+            href={listHref(params, { showDone: !params.showDone })}
+            active={params.showDone}
+          >
+            {params.showDone ? "✓ " : ""}Show done
+          </FilterPill>
+        </div>
 
         <div
           role="group"
           aria-label="View"
-          className="ml-auto inline-flex overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs"
+          className="order-first grid w-full grid-cols-3 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs md:order-none md:ml-auto md:inline-flex md:w-auto"
         >
           {VIEW_OPTIONS.map((v) => (
             <Link
@@ -113,7 +116,7 @@ export default function IssueFilters({
               href={listHref(params, { view: v.value })}
               scroll={false}
               aria-current={params.view === v.value ? "page" : undefined}
-              className={`border-r border-[var(--border)] px-3 py-1.5 last:border-0 ${
+              className={`border-r border-[var(--border)] px-3 py-2 text-center last:border-0 md:py-1.5 ${
                 params.view === v.value
                   ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
                   : "text-[var(--muted)] hover:text-[var(--ink)]"
@@ -127,6 +130,7 @@ export default function IssueFilters({
 
       <div className="flex flex-wrap items-center gap-2">
         <form
+          className="w-full sm:w-auto"
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
@@ -140,7 +144,7 @@ export default function IssueFilters({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search title or HP-12…"
             aria-label="Search issues"
-            className="w-56 text-sm"
+            className="w-full text-sm sm:w-56"
           />
         </form>
         <select

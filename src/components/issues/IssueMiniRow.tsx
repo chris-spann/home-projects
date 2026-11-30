@@ -29,7 +29,7 @@ export default function IssueMiniRow({
       <IssueKey type={issue.type} issueKeyNum={issue.key} />
       <Link
         href={`/issues/${issue.id}`}
-        className={`min-w-0 flex-1 truncate font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline ${closed ? "line-through" : ""}`}
+        className={`min-w-0 flex-1 basis-48 font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline sm:basis-auto sm:truncate ${closed ? "line-through" : ""}`}
       >
         {issue.title}
       </Link>
@@ -40,9 +40,11 @@ export default function IssueMiniRow({
       )}
       {issue.onHold && <OnHoldBadge reason={issue.onHoldReason} />}
       <PriorityGlyph priority={issue.priority} />
-      <span className="w-20 truncate text-xs text-[var(--muted)]">{issue.assigneeName ?? "—"}</span>
+      <span className="hidden w-20 truncate text-xs text-[var(--muted)] sm:inline">
+        {issue.assigneeName ?? "—"}
+      </span>
       <span
-        className={`w-20 text-xs whitespace-nowrap ${
+        className={`hidden w-20 text-xs whitespace-nowrap sm:inline ${
           isOverdue(issue, today) ? "font-medium text-[var(--danger)]" : "text-[var(--muted)]"
         }`}
       >

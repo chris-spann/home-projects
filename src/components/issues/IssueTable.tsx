@@ -96,7 +96,63 @@ export default function IssueTable({
   return (
     <div>
       {error && <p className="mb-2 text-sm text-[var(--danger)]">{error}</p>}
-      <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+      {/* Phones: one card per issue. Reordering is desktop-only (drag and drop needs a mouse). */}
+      <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] md:hidden">
+        {shown.map(({ issue: i, blockerKeys, parent }) => {
+          const closed = isClosed(i.status);
+          const overdue = isOverdue(i, today);
+          return (
+            <li
+              key={i.id}
+              {...rowProps(`/issues/${i.id}`)}
+              className={`cursor-pointer px-3 py-3 active:bg-[var(--accent-soft)]/60 ${
+                closed ? "bg-stone-50 text-[var(--muted)] opacity-60" : ""
+              }`}
+            >
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
+                    <IssueKey type={i.type} issueKeyNum={i.key} />
+                    {parent && <span className="truncate">· {parent.title}</span>}
+                  </div>
+                  <Link href={`/issues/${i.id}`} className="mt-0.5 block font-medium">
+                    {i.title}
+                    {i.childCount > 0 && (
+                      <span className="ml-1.5 font-mono text-[11px] font-normal text-[var(--muted)]">
+                        {i.doneChildCount}/{i.childCount}
+                      </span>
+                    )}
+                  </Link>
+                </div>
+                <IssueStatusSelect
+                  issueId={i.id}
+                  status={i.status}
+                  label={`Status of ${i.title}`}
+                />
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
+                <PriorityGlyph priority={i.priority} />
+                <BlockedBadge blockerKeys={blockerKeys} />
+                {i.onHold && <OnHoldBadge reason={i.onHoldReason} />}
+                {i.roomName && <span>{i.roomName}</span>}
+                {i.assigneeName && <span>{i.assigneeName}</span>}
+                {i.dueDate && (
+                  <span className={overdue ? "font-medium text-[var(--danger)]" : ""}>
+                    Due {formatDate(i.dueDate, today)}
+                  </span>
+                )}
+                {(i.estCostCents != null || i.actualCostCents != null) && (
+                  <span className="ml-auto">
+                    {formatCents(i.actualCostCents ?? i.estCostCents)}
+                    {i.actualCostCents == null && " est."}
+                  </span>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="hidden overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] md:block">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-[var(--border)] text-left text-xs tracking-wide text-[var(--muted)] uppercase">
