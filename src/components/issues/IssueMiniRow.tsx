@@ -1,0 +1,57 @@
+// Compact issue row for the detail page's children / dependency / related lists.
+// Hook-free so both server and client sections can render it.
+import Link from "next/link";
+import type { IssueWithMeta } from "@/lib/types";
+import { BLOCKED_BADGE } from "@/lib/ui";
+import { isClosed } from "@/lib/issues-view/filter";
+import { formatDate, isOverdue } from "@/lib/issues-view/format";
+import { IssueKey, OnHoldBadge, PriorityGlyph } from "./bits";
+import IssueStatusSelect from "./IssueStatusSelect";
+
+export default function IssueMiniRow({
+  issue,
+  today,
+  trailing,
+}: {
+  issue: IssueWithMeta;
+  today: string;
+  trailing?: React.ReactNode;
+}) {
+  const closed = isClosed(issue.status);
+  return (
+    <li
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--border)] py-2 text-sm last:border-0 ${
+        closed ? "text-[var(--muted)] opacity-60" : ""
+      }`}
+    >
+      <IssueKey type={issue.type} issueKeyNum={issue.key} />
+      <Link
+        href={`/issues/${issue.id}`}
+        className={`min-w-0 flex-1 truncate font-medium hover:text-[var(--accent)] ${closed ? "line-through" : ""}`}
+      >
+        {issue.title}
+      </Link>
+      {issue.blocked && (
+        <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${BLOCKED_BADGE}`}>
+          Blocked
+        </span>
+      )}
+      {issue.onHold && <OnHoldBadge reason={issue.onHoldReason} />}
+      <PriorityGlyph priority={issue.priority} />
+      <span className="w-20 truncate text-xs text-[var(--muted)]">{issue.assigneeName ?? "—"}</span>
+      <span
+        className={`w-20 text-xs whitespace-nowrap ${
+          isOverdue(issue, today) ? "font-medium text-[var(--danger)]" : "text-[var(--muted)]"
+        }`}
+      >
+        {formatDate(issue.dueDate, today)}
+      </span>
+      <IssueStatusSelect
+        issueId={issue.id}
+        status={issue.status}
+        label={`Status of ${issue.title}`}
+      />
+      {trailing}
+    </li>
+  );
+}
