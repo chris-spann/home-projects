@@ -1,7 +1,6 @@
 import "server-only";
-import path from "node:path";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import * as schema from "./schema";
+import type * as schema from "./schema";
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
@@ -20,19 +19,10 @@ export function getDb(): Promise<Db> {
       const { createDsqlDb } = await import("./dsql");
       return createDsqlDb();
     }
-    const dir = process.env.PGLITE_DIR ?? path.join(process.cwd(), "data", "pglite");
-    return createPgliteDb(dir);
+    const { createPgliteDb, DEFAULT_PGLITE_DIR } = await import("./pglite");
+    return createPgliteDb(DEFAULT_PGLITE_DIR());
   })();
   return globalThis.__homeProjectsDb;
 }
 
-/** dataDir undefined = in-memory (tests). */
-export async function createPgliteDb(dataDir?: string): Promise<Db> {
-  const { PGlite } = await import("@electric-sql/pglite");
-  const { drizzle } = await import("drizzle-orm/pglite");
-  const { migrate } = await import("drizzle-orm/pglite/migrator");
-  const client = new PGlite(dataDir);
-  const db = drizzle(client, { schema });
-  await migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
-  return db as unknown as Db;
-}
+export { createPgliteDb } from "./pglite";

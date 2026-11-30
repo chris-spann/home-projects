@@ -6,7 +6,6 @@
 // Refuses to run against Aurora DSQL (DB_DRIVER=dsql) unless --force is passed.
 // Imports repo submodules directly (not "@/lib/repo", which is "server-only") and injects its
 // own connection, so it runs under plain Node via tsx.
-import path from "node:path";
 import bcrypt from "bcryptjs";
 import { count, sql } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
@@ -40,13 +39,10 @@ async function openDb(): Promise<{ db: Db; label: string }> {
     const { createDsqlDb } = await import("@/lib/db/dsql");
     return { db: await createDsqlDb(), label: "Aurora DSQL" };
   }
-  const { PGlite } = await import("@electric-sql/pglite");
-  const { drizzle } = await import("drizzle-orm/pglite");
-  const { migrate } = await import("drizzle-orm/pglite/migrator");
-  const dir = process.env.PGLITE_DIR ?? path.join(process.cwd(), "data", "pglite");
-  const db = drizzle(new PGlite(dir), { schema });
-  await migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
-  return { db: db as unknown as Db, label: dir };
+  const { createPgliteDb, DEFAULT_PGLITE_DIR } = await import("@/lib/db/pglite");
+  const dir = DEFAULT_PGLITE_DIR();
+  const db = await createPgliteDb(dir);
+  return { db, label: dir };
 }
 
 const today = localDateString();
