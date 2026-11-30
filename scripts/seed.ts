@@ -32,6 +32,7 @@ const TABLES = [
   "rooms",
   "sessions",
   "users",
+  "user_settings",
 ];
 
 async function openDb(): Promise<{ db: Db; label: string }> {

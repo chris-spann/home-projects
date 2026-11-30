@@ -1,9 +1,16 @@
 "use client";
 
-import { useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { moveIssueAction } from "@/app/actions/issues";
+import { saveIssueColumnsAction } from "@/app/actions/settings";
+import {
+  DEFAULT_COLUMNS,
+  visibleColumns,
+  type ColumnId,
+  type ColumnPref,
+} from "@/lib/issues-view/columns";
 import type { IssueWithMeta } from "@/lib/types";
 import { formatCents } from "@/lib/ui";
 import { isClosed } from "@/lib/issues-view/filter";
@@ -12,6 +19,7 @@ import type { SortKey } from "@/lib/issues-view/params";
 import { orderRows, planMove } from "@/lib/issues-view/reorder";
 import { useRowLink } from "@/components/useRowLink";
 import { BlockedBadge, IssueKey, OnHoldBadge, PriorityGlyph, TypeGlyph } from "./bits";
+import ColumnsMenu from "./ColumnsMenu";
 import IssueStatusSelect from "./IssueStatusSelect";
 
 /** A list row plus the bits of other issues it displays. Built by the page. */
@@ -26,6 +34,7 @@ const td = "px-1.5 py-2 align-middle";
 
 export default function IssueTable({
   rows,
+  columns,
   rankIds,
   sort,
   today,
@@ -33,6 +42,8 @@ export default function IssueTable({
   hint,
 }: {
   rows: IssueRow[];
+  /** The signed-in user's saved column order/visibility (desktop table only). */
+  columns: ColumnPref[];
   /** Every issue id in rank order — drag neighbours are computed against this, not `rows`. */
   rankIds: string[];
   sort: SortKey;
@@ -53,6 +64,25 @@ export default function IssueTable({
   const handleDownId = useRef<string | null>(null);
   const { rowProps } = useRowLink();
   const [error, setError] = useState<string | null>(null);
+  const [prefs, setPrefs] = useState(columns);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    },
+    [],
+  );
+
+  // Apply immediately; save after a short pause so a burst of ↑/↓ clicks is one write.
+  function changeColumns(next: ColumnPref[]) {
+    setPrefs(next);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(async () => {
+      const res = await saveIssueColumnsAction(next);
+      if (!res.ok) setError(res.error);
+    }, 500);
+  }
+  const cols = visibleColumns(prefs);
 
   // Reordering only makes sense while the list is in rank order.
   const draggable = sort === "rank";
@@ -157,14 +187,18 @@ export default function IssueTable({
           <thead>
             <tr className="border-b border-[var(--border)] text-left text-xs tracking-wide text-[var(--muted)] uppercase">
               {draggable && <th className={`w-12 ${th}`}>Rank</th>}
-              <th className={th}>Title</th>
-              <th className={th}>Status</th>
-              <th className={th}>Priority</th>
-              <th className={th}>Room</th>
-              <th className={th}>Assignee</th>
-              <th className={th}>Due</th>
-              <th className={`${th} text-right`}>Est.</th>
-              <th className={`${th} text-right`}>Actual</th>
+              {cols.map((c) => (
+                <th key={c.id} className={`${th} ${c.align === "right" ? "text-right" : ""}`}>
+                  {c.label}
+                </th>
+              ))}
+              <th className={`w-px ${th} text-right`}>
+                <ColumnsMenu
+                  prefs={prefs}
+                  onChange={changeColumns}
+                  onReset={() => changeColumns(DEFAULT_COLUMNS.map((c) => ({ ...c })))}
+                />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -234,65 +268,16 @@ export default function IssueTable({
                       </div>
                     </td>
                   )}
-                  <td className={td}>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <Link
-                        href={`/issues/${i.id}`}
-                        className="font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline"
-                      >
-                        {i.title}
-                      </Link>
-                      <BlockedBadge blockerKeys={blockerKeys} />
-                      {i.onHold && <OnHoldBadge reason={i.onHoldReason} />}
-                      {i.childCount > 0 && (
-                        <span
-                          className="font-mono text-[11px] text-[var(--muted)]"
-                          title={`${i.doneChildCount} of ${i.childCount} children done`}
-                        >
-                          {i.doneChildCount}/{i.childCount}
-                        </span>
-                      )}
-                    </div>
-                    {parent && (
-                      <Link
-                        href={`/issues/${parent.id}`}
-                        className="mt-0.5 flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--accent)]"
-                      >
-                        <TypeGlyph type={parent.type} />
-                        {parent.title}
-                      </Link>
-                    )}
-                  </td>
-                  <td className={td}>
-                    <IssueStatusSelect
-                      issueId={i.id}
-                      status={i.status}
-                      label={`Status of ${i.title}`}
+                  {cols.map((c) => (
+                    <Cell
+                      key={c.id}
+                      id={c.id}
+                      row={{ issue: i, blockerKeys, parent }}
+                      today={today}
+                      overdue={overdue}
                     />
-                  </td>
-                  <td className={td}>
-                    <PriorityGlyph priority={i.priority} />
-                  </td>
-                  <td className={`${td} whitespace-nowrap text-[var(--muted)]`}>
-                    {i.roomName ?? "—"}
-                  </td>
-                  <td className={`${td} whitespace-nowrap text-[var(--muted)]`}>
-                    {i.assigneeName ?? "—"}
-                  </td>
-                  <td
-                    className={`${td} whitespace-nowrap ${
-                      overdue ? "font-medium text-[var(--danger)]" : "text-[var(--muted)]"
-                    }`}
-                    title={overdue ? "Overdue" : undefined}
-                  >
-                    {formatDate(i.dueDate, today)}
-                  </td>
-                  <td className={`${td} text-right whitespace-nowrap`}>
-                    {formatCents(i.estCostCents)}
-                  </td>
-                  <td className={`${td} text-right whitespace-nowrap`}>
-                    {formatCents(i.actualCostCents)}
-                  </td>
+                  ))}
+                  <td className={td} />
                 </tr>
               );
             })}
@@ -301,4 +286,100 @@ export default function IssueTable({
       </div>
     </div>
   );
+}
+
+/** One table cell for a configurable column. */
+function Cell({
+  id,
+  row: { issue: i, blockerKeys, parent },
+  today,
+  overdue,
+}: {
+  id: ColumnId;
+  row: IssueRow;
+  today: string;
+  overdue: boolean;
+}) {
+  const muted = `${td} whitespace-nowrap text-[var(--muted)]`;
+  switch (id) {
+    case "key":
+      return (
+        <td className={`${td} whitespace-nowrap`}>
+          <IssueKey type={i.type} issueKeyNum={i.key} />
+        </td>
+      );
+    case "title":
+      return (
+        <td className={td}>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Link
+              href={`/issues/${i.id}`}
+              className="font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline"
+            >
+              {i.title}
+            </Link>
+            <BlockedBadge blockerKeys={blockerKeys} />
+            {i.onHold && <OnHoldBadge reason={i.onHoldReason} />}
+            {i.childCount > 0 && (
+              <span
+                className="font-mono text-[11px] text-[var(--muted)]"
+                title={`${i.doneChildCount} of ${i.childCount} children done`}
+              >
+                {i.doneChildCount}/{i.childCount}
+              </span>
+            )}
+          </div>
+          {parent && (
+            <Link
+              href={`/issues/${parent.id}`}
+              className="mt-0.5 flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--accent)]"
+            >
+              <TypeGlyph type={parent.type} />
+              {parent.title}
+            </Link>
+          )}
+        </td>
+      );
+    case "status":
+      return (
+        <td className={td}>
+          <IssueStatusSelect issueId={i.id} status={i.status} label={`Status of ${i.title}`} />
+        </td>
+      );
+    case "priority":
+      return (
+        <td className={td}>
+          <PriorityGlyph priority={i.priority} />
+        </td>
+      );
+    case "room":
+      return <td className={muted}>{i.roomName ?? "—"}</td>;
+    case "assignee":
+      return <td className={muted}>{i.assigneeName ?? "—"}</td>;
+    case "contractor":
+      return <td className={muted}>{i.vendorName ?? "—"}</td>;
+    case "start":
+      return <td className={muted}>{formatDate(i.startDate, today)}</td>;
+    case "due":
+      return (
+        <td
+          className={`${td} whitespace-nowrap ${
+            overdue ? "font-medium text-[var(--danger)]" : "text-[var(--muted)]"
+          }`}
+          title={overdue ? "Overdue" : undefined}
+        >
+          {formatDate(i.dueDate, today)}
+        </td>
+      );
+    case "est":
+      return (
+        <td className={`${td} text-right whitespace-nowrap`}>{formatCents(i.estCostCents)}</td>
+      );
+    case "actual":
+      return (
+        <td className={`${td} text-right whitespace-nowrap`}>{formatCents(i.actualCostCents)}</td>
+      );
+    case "updated":
+      return <td className={muted}>{formatDate(i.updatedAt.slice(0, 10), today)}</td>;
+  }
 }

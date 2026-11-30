@@ -53,3 +53,6 @@ export { addAttachment, deleteAttachment, getAttachment } from "./attachments";
 
 // ---- Users (used by auth) ----
 export { createUser, getUserByEmail, listUsers } from "./users";
+
+// ---- Per-user settings ----
+export { getUserSetting, setUserSetting } from "./settings";

@@ -8,6 +8,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -162,4 +163,16 @@ export const activity = pgTable(
     at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("activity_issue_idx").on(t.issueId, t.at)],
+);
+
+// Per-user preferences (e.g. issue-list columns). Value is a JSON string — DSQL has no JSON columns.
+export const userSettings = pgTable(
+  "user_settings",
+  {
+    userId: uuid("user_id").notNull(),
+    key: text("key").notNull(),
+    value: text("value").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );

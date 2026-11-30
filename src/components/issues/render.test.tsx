@@ -1,4 +1,5 @@
 // SSR render check: every issues component renders with realistic data (no DOM needed).
+import { DEFAULT_COLUMNS } from "@/lib/issues-view/columns";
 import { describe, expect, it, vi } from "vitest";
 import { renderToString } from "react-dom/server";
 
@@ -64,6 +65,7 @@ describe("issues components render", () => {
                 parent: { id: "e", title: "Kitchen remodel", type: "epic" },
               },
             ]}
+            columns={DEFAULT_COLUMNS}
             rankIds={["e", "t", "b"]}
             sort="rank"
             today="2026-11-30"

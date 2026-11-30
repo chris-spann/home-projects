@@ -13,6 +13,7 @@ const TABLES = [
   "rooms",
   "sessions",
   "users",
+  "user_settings",
 ];
 
 export async function setupTestDb(): Promise<Db> {
