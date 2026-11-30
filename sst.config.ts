@@ -21,6 +21,11 @@ export default $config({
       protect: production,
       providers: {
         aws: {
+          // The SSO profile created with `aws configure sso` (see docs/DEPLOY.md). Override with
+          // AWS_PROFILE, or leave both unset in CI where credentials come from env vars.
+          profile: process.env.AWS_ACCESS_KEY_ID
+            ? undefined
+            : (process.env.AWS_PROFILE ?? "home-projects"),
           region: (process.env.HP_AWS_REGION ?? "us-east-1") as aws.Region,
           defaultTags: { tags: { app: "home-projects", stage: input?.stage ?? "dev" } },
         },
