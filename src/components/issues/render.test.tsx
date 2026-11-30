@@ -5,6 +5,7 @@ import { renderToString } from "react-dom/server";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push() {}, replace() {}, refresh() {} }),
+  usePathname: () => "/",
 }));
 
 import { makeIssue } from "@/lib/issues-view/fixtures";
@@ -13,7 +14,11 @@ import IssueTable from "./IssueTable";
 import IssueFilters from "./IssueFilters";
 import IssueForm from "./IssueForm";
 import IssueHeader from "./IssueHeader";
-import IssueFieldsPanel from "./IssueFieldsPanel";
+import IssueEditor from "./editor/IssueEditor";
+import DetailsPanel from "./editor/DetailsPanel";
+import ProgressSlider from "./editor/ProgressSlider";
+import { DescriptionField } from "./editor/fields";
+import NotesSection from "./NotesSection";
 import ChildrenSection from "./ChildrenSection";
 import { DependenciesSection, RelatedSection } from "./LinksSections";
 import BudgetSection from "./BudgetSection";
@@ -58,10 +63,10 @@ describe("issues components render", () => {
           />
           <IssueTable
             rows={[
-              { issue: epic, blockerKeys: [], parent: null },
+              { issue: epic, blockers: [], parent: null },
               {
                 issue: task,
-                blockerKeys: ["HP-3"],
+                blockers: ["Order cabinets"],
                 parent: { id: "e", title: "Kitchen remodel", type: "epic" },
               },
             ]}
@@ -74,7 +79,7 @@ describe("issues components render", () => {
         </>,
       ),
     );
-    expect(html).toContain("Blocked by 1");
+    expect(html).toContain("Waiting on: Order cabinets");
     expect(html).toContain("On hold");
     // Issue keys are an opt-in column now; hidden by default.
     expect(html).not.toContain("HP-2");
@@ -104,6 +109,7 @@ describe("issues components render", () => {
         },
       ],
       attachments: [],
+      notes: [],
       activity: [
         {
           id: "a",
@@ -129,8 +135,36 @@ describe("issues components render", () => {
             vendors={[]}
             users={[]}
           />
-          <IssueHeader issue={task} ancestors={[epic]} blockerKeys={["HP-3"]} editing={false} />
-          <IssueFieldsPanel issue={task} parent={epic} today="2026-11-30" />
+          <IssueEditor issue={{ ...task, progress: 40, progressPct: 40 }}>
+            <IssueHeader
+              ancestors={[{ id: "e", title: "Kitchen remodel" }]}
+              blockers={[{ id: "b", title: "Order cabinets" }]}
+              mapHref="/graph"
+            />
+            <ProgressSlider />
+            <DescriptionField />
+            <DetailsPanel rooms={[]} vendors={[]} users={[]} parents={[epic]} today="2026-11-30" />
+            <BudgetSection />
+          </IssueEditor>
+          <IssueEditor issue={epic}>
+            <BudgetSection />
+          </IssueEditor>
+          <NotesSection
+            issueId="t"
+            meId="u"
+            meName="Dev"
+            notes={[
+              {
+                id: "n",
+                issueId: "t",
+                authorId: "u",
+                authorName: "Dev",
+                body: "Bought the cartridge",
+                createdAt: "2026-11-29T10:00:00Z",
+                updatedAt: "2026-11-29T10:00:00Z",
+              },
+            ]}
+          />
           <ChildrenSection issue={epic} items={[task]} today="2026-11-30" />
           <DependenciesSection
             detail={detail}
@@ -138,7 +172,6 @@ describe("issues components render", () => {
             today="2026-11-30"
           />
           <RelatedSection detail={detail} today="2026-11-30" />
-          <BudgetSection issue={epic} />
           <QuotesSection
             issueId="e"
             quotes={detail.quotes}
@@ -160,7 +193,11 @@ describe("issues components render", () => {
     );
     expect(html).toContain("Dev changed status from To Do");
     expect(html).toContain("$200 over");
-    expect(html).toContain("Remove link to HP-3");
+    expect(html).toContain("Remove link to");
+    expect(html).not.toMatch(/HP-\d/);
+    expect(html).toContain("Waiting on Order cabinets");
+    expect(html).toContain("Bought the cartridge");
+    expect(html).toContain("40");
     expect(html).toContain("0/1");
   });
 });

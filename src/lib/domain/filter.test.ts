@@ -20,6 +20,7 @@ const make = (over: Partial<IssueWithMeta>): IssueWithMeta => ({
   estCostCents: null,
   actualCostCents: null,
   estDurationDays: null,
+  progress: null,
   onHold: false,
   onHoldReason: null,
   recurrenceDays: null,
@@ -35,6 +36,9 @@ const make = (over: Partial<IssueWithMeta>): IssueWithMeta => ({
   childCount: 0,
   doneChildCount: 0,
   rollup: { estCents: 0, actualCents: 0, varianceCents: 0 },
+  progressPct: 0,
+  progressFromChildren: false,
+  noteCount: 0,
   roomName: null,
   vendorName: null,
   assigneeName: null,
@@ -99,12 +103,12 @@ describe("matchesFilter", () => {
     expect(matchesFilter(blocked, { ready: false })).toBe(true);
   });
 
-  it("searches title, description and key case-insensitively", () => {
+  it("searches title and description case-insensitively", () => {
     const i = make({});
     expect(matchesFilter(i, { search: "KITCHEN" })).toBe(true);
     expect(matchesFilter(i, { search: "eggshell" })).toBe(true);
-    expect(matchesFilter(i, { search: "hp-12" })).toBe(true);
-    expect(matchesFilter(i, { search: "12" })).toBe(true);
+    // Internal keys are not user-facing, so they aren't searchable.
+    expect(matchesFilter(i, { search: "hp-12" })).toBe(false);
     expect(matchesFilter(i, { search: "garage" })).toBe(false);
     expect(matchesFilter(i, { search: "   " })).toBe(true);
     expect(matchesFilter(make({ description: null }), { search: "eggshell" })).toBe(false);

@@ -37,6 +37,8 @@ export interface IssueFormValues {
   description: string;
   parentId: string;
   status: IssueStatus;
+  /** 0–100 */
+  progress: number;
   priority: Priority;
   roomId: string;
   vendorId: string;
@@ -63,6 +65,7 @@ export function initialFormValues(
     description: issue?.description ?? "",
     parentId: issue?.parentId ?? defaults.parentId ?? "",
     status: issue?.status ?? "todo",
+    progress: issue?.status === "done" ? 100 : (issue?.progress ?? 0),
     priority: issue?.priority ?? "medium",
     roomId: issue?.roomId ?? "",
     vendorId: issue?.vendorId ?? "",
@@ -132,6 +135,7 @@ export function formValuesToInput(
       description: v.description.trim() || null,
       parentId,
       status: v.status,
+      progress: v.status === "done" ? 100 : v.progress,
       priority: v.priority,
       roomId: v.roomId || null,
       vendorId: v.vendorId || null,

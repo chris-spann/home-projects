@@ -99,7 +99,14 @@ function statsFor(nodes: TreeNode[], rollup: CostRollup): GroupStats {
   return {
     total,
     done,
-    progressPct: total === 0 ? 0 : Math.floor((done / total) * 100),
+    // Average of each top-level item's own progress (slider, or its subtasks' average), so a
+    // half-finished task counts as half — the same number the project page shows.
+    progressPct: (() => {
+      const counted = nodes.filter((n) => n.issue.status !== "wont_do");
+      if (counted.length === 0) return 0;
+      const sum = counted.reduce((acc, n) => acc + n.issue.progressPct, 0);
+      return Math.round(sum / counted.length);
+    })(),
     openTasks: nodes.filter((n) => !isClosed(n.issue.status)).length,
     blocked,
     onHold,

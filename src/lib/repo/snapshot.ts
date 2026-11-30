@@ -5,6 +5,8 @@
 import type { Db } from "@/lib/db/client";
 import * as t from "@/lib/db/schema";
 import { computeRollups, deriveBlocking, isClosed, sortByRank } from "@/lib/domain";
+import { computeProgress } from "@/lib/domain/progress";
+import { count } from "drizzle-orm";
 import {
   type ActivityAction,
   type ActivityEntry,
@@ -46,6 +48,7 @@ export function toIssue(r: typeof t.issues.$inferSelect): Issue {
     estCostCents: r.estCostCents,
     actualCostCents: r.actualCostCents,
     estDurationDays: r.estDurationDays,
+    progress: r.progress,
     onHold: r.onHold,
     onHoldReason: r.onHoldReason,
     recurrenceDays: r.recurrenceDays,
@@ -139,15 +142,17 @@ export interface Snapshot {
   rooms: Map<string, Room>;
   vendors: Map<string, Vendor>;
   userNames: Map<string, string>;
+  noteCounts: Map<string, number>;
 }
 
 export async function loadSnapshot(db: Db): Promise<Snapshot> {
-  const [issueRows, linkRows, roomRows, vendorRows, userRows] = await Promise.all([
+  const [issueRows, linkRows, roomRows, vendorRows, userRows, noteRows] = await Promise.all([
     db.select().from(t.issues),
     db.select().from(t.issueLinks),
     db.select().from(t.rooms),
     db.select().from(t.vendors),
     db.select({ id: t.users.id, name: t.users.name }).from(t.users),
+    db.select({ issueId: t.notes.issueId, n: count() }).from(t.notes).groupBy(t.notes.issueId),
   ]);
   const issues = sortByRank(issueRows.map(toIssue));
   return {
@@ -157,6 +162,7 @@ export async function loadSnapshot(db: Db): Promise<Snapshot> {
     rooms: new Map(roomRows.map((r) => [r.id, toRoom(r)])),
     vendors: new Map(vendorRows.map((v) => [v.id, toVendor(v)])),
     userNames: new Map(userRows.map((u) => [u.id, u.name])),
+    noteCounts: new Map(noteRows.map((r) => [r.issueId, Number(r.n)])),
   };
 }
 
@@ -164,6 +170,7 @@ export async function loadSnapshot(db: Db): Promise<Snapshot> {
 export function buildMeta(snap: Snapshot): Map<string, IssueWithMeta> {
   const blocking = deriveBlocking(snap.issues, snap.links);
   const rollups = computeRollups(snap.issues);
+  const progress = computeProgress(snap.issues);
   const childCounts = new Map<string, { total: number; done: number }>();
   for (const i of snap.issues) {
     if (!i.parentId) continue;
@@ -184,6 +191,9 @@ export function buildMeta(snap: Snapshot): Map<string, IssueWithMeta> {
       childCount: c?.total ?? 0,
       doneChildCount: c?.done ?? 0,
       rollup: rollups.get(i.id)!,
+      progressPct: progress.get(i.id)?.pct ?? 0,
+      progressFromChildren: progress.get(i.id)?.fromChildren ?? false,
+      noteCount: snap.noteCounts?.get(i.id) ?? 0,
       roomName: i.roomId ? (snap.rooms.get(i.roomId)?.name ?? null) : null,
       vendorName: i.vendorId ? (snap.vendors.get(i.vendorId)?.name ?? null) : null,
       assigneeName: i.assigneeId ? (snap.userNames.get(i.assigneeId) ?? null) : null,

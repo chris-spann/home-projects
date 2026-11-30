@@ -22,7 +22,7 @@ export {
   deleteIssue,
   getGraph,
   getIssueDetail,
-  getIssueKeys,
+  getIssueTitles,
   listIssues,
   moveIssue,
   updateIssue,
@@ -56,3 +56,6 @@ export { createUser, getUserByEmail, listUsers } from "./users";
 
 // ---- Per-user settings ----
 export { getUserSetting, setUserSetting } from "./settings";
+
+// ---- Notes ----
+export { addNote, deleteNote, updateNote } from "./notes";

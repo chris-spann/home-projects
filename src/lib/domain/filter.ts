@@ -1,6 +1,6 @@
 // IssueFilter evaluation, done in TypeScript over the household's issues (derived fields like
 // `blocked` don't exist in SQL).
-import { issueKey, type IssueFilter, type IssueStatus, type IssueWithMeta } from "@/lib/types";
+import { type IssueFilter, type IssueStatus, type IssueWithMeta } from "@/lib/types";
 
 const READY_STATUSES: IssueStatus[] = ["backlog", "todo"];
 
@@ -22,7 +22,7 @@ export function isReady(
  *  - roomId/vendorId/assigneeId: exact match.
  *  - parentId: undefined = any, null = top level only, string = direct children of that issue.
  *  - blocked / ready: boolean must match (true = only blocked/ready, false = only not).
- *  - search: case-insensitive match on title, description, or key ("HP-12" or "12").
+ *  - search: case-insensitive match on title or description.
  */
 export function matchesFilter(issue: IssueWithMeta, filter: IssueFilter = {}): boolean {
   if (filter.status?.length && !filter.status.includes(issue.status)) return false;
@@ -41,11 +41,7 @@ export function matchesFilter(issue: IssueWithMeta, filter: IssueFilter = {}): b
 
 function matchesSearch(issue: IssueWithMeta, raw: string): boolean {
   const q = raw.trim().toLowerCase();
-  const key = issueKey(issue.key).toLowerCase();
-  if (key === q || String(issue.key) === q) return true;
   return (
-    issue.title.toLowerCase().includes(q) ||
-    (issue.description?.toLowerCase().includes(q) ?? false) ||
-    key.includes(q)
+    issue.title.toLowerCase().includes(q) || (issue.description?.toLowerCase().includes(q) ?? false)
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import { ISSUE_STATUSES, type IssueStatus } from "@/lib/types";
-import { STATUS_COLOR } from "@/lib/ui";
+import { StatusPicker } from "@/components/issues/IssueStatusSelect";
+import type { IssueStatus } from "@/lib/types";
 
-/** Status pill that doubles as an inline <select>, as in house-hunt's home table. */
+/** Projects-view status control (same picker as everywhere else). */
 export default function StatusSelect({
   value,
   onChange,
@@ -13,22 +13,8 @@ export default function StatusSelect({
   value: IssueStatus;
   onChange: (status: IssueStatus) => void;
   disabled?: boolean;
-  /** Accessible name, e.g. "Status of HP-12". */
+  /** Accessible name, e.g. "Status of Paint hallway". */
   label: string;
 }) {
-  return (
-    <select
-      value={value}
-      disabled={disabled}
-      aria-label={label}
-      onChange={(e) => onChange(e.target.value as IssueStatus)}
-      className={`rounded-full border-0 !px-2 !py-1 !text-xs font-medium disabled:opacity-60 ${STATUS_COLOR[value]}`}
-    >
-      {ISSUE_STATUSES.map((s) => (
-        <option key={s.value} value={s.value}>
-          {s.label}
-        </option>
-      ))}
-    </select>
-  );
+  return <StatusPicker status={value} onChange={onChange} disabled={disabled} label={label} />;
 }

@@ -3,7 +3,7 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import { memo } from "react";
 import type { NodeState } from "@/lib/graph";
-import { ISSUE_STATUSES, issueKey, type IssueWithMeta } from "@/lib/types";
+import { ISSUE_STATUSES, type IssueWithMeta } from "@/lib/types";
 import { ON_HOLD_BADGE, STATUS_COLOR, TYPE_GLYPH } from "@/lib/ui";
 import { NODE_HEIGHT, NODE_WIDTH } from "@/lib/graph/layout";
 import { STATE_COLOR } from "./theme";
@@ -50,8 +50,9 @@ function IssueNode({ data, selected }: NodeProps<IssueFlowNode>) {
         title="Drop here: the dragged card blocks this one"
       />
       <div className="flex items-center gap-2 text-xs">
-        <span className="font-mono text-[var(--muted)]">
-          {TYPE_GLYPH[issue.type]} {issueKey(issue.key)}
+        <span className="text-[var(--muted)]">
+          {TYPE_GLYPH[issue.type]}{" "}
+          {issue.type === "epic" ? "Project" : issue.type === "subtask" ? "Subtask" : "Task"}
         </span>
         <span className="ml-auto flex items-center gap-1">
           {issue.onHold && !done && (
@@ -67,6 +68,9 @@ function IssueNode({ data, selected }: NodeProps<IssueFlowNode>) {
       </div>
       <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
         <span className="truncate">{issue.assigneeName ?? "Unassigned"}</span>
+        {!done && issue.progressPct > 0 && (
+          <span className="shrink-0 tabular-nums">{issue.progressPct}%</span>
+        )}
         <span className="ml-auto shrink-0">
           {issue.estDurationDays != null ? `${issue.estDurationDays}d` : "—"}
         </span>

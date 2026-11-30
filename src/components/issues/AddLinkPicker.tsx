@@ -3,7 +3,6 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { addLinkAction } from "@/app/actions/issues";
-import { issueKey } from "@/lib/types";
 import {
   LINK_DIRECTIONS,
   linkArgs,
@@ -70,7 +69,7 @@ export default function AddLinkPicker({
             setQ(e.target.value);
             setError(null);
           }}
-          placeholder="Find an issue by title or HP-12…"
+          placeholder="Search by title…"
           aria-label="Find an issue to link"
           disabled={pending}
           className="min-w-48 flex-1 text-sm"
@@ -90,7 +89,6 @@ export default function AddLinkPicker({
                   className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-[var(--accent-soft)] disabled:opacity-50"
                 >
                   <TypeGlyph type={r.type} />
-                  <span className="font-mono text-xs text-[var(--muted)]">{issueKey(r.key)}</span>
                   <span className="min-w-0 flex-1 truncate">{r.title}</span>
                   <StatusBadge status={r.status} />
                 </button>

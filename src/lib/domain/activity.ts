@@ -20,6 +20,7 @@ export const TRACKED_FIELDS = [
   "estCostCents",
   "actualCostCents",
   "estDurationDays",
+  "progress",
   "onHold",
   "onHoldReason",
   "recurrenceDays",

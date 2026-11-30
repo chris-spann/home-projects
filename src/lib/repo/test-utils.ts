@@ -5,6 +5,7 @@ import { setDbForTests } from "./db";
 
 const TABLES = [
   "activity",
+  "notes",
   "attachments",
   "quotes",
   "issue_links",

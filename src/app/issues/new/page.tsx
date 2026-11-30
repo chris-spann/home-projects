@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { listIssues, listRooms, listUsers, listVendors } from "@/lib/repo";
-import { ISSUE_TYPES, issueKey, type IssueType } from "@/lib/types";
+import { ISSUE_TYPES, type IssueType } from "@/lib/types";
 import { childTypeFor } from "@/lib/issues-view/form";
 import IssueForm from "@/components/issues/IssueForm";
 import { typeLabel } from "@/components/issues/bits";
@@ -35,7 +35,7 @@ export default async function NewIssuePage({
       {parent && (
         <nav className="mb-2 text-xs text-[var(--muted)]">
           <Link href={`/issues/${parent.id}`} className="hover:text-[var(--accent)]">
-            {issueKey(parent.key)} {parent.title}
+            {parent.title}
           </Link>{" "}
           /
         </nav>

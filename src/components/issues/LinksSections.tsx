@@ -1,6 +1,6 @@
 // "Dependencies" (blocked by / blocks) and "Related" sections of the issue detail page.
 import Link from "next/link";
-import { issueKey, type IssueDetail, type IssueWithMeta } from "@/lib/types";
+import type { IssueDetail, IssueWithMeta } from "@/lib/types";
 import { SECTION_COLORS } from "@/lib/ui";
 import { findLink, type LinkDirection, type PickableIssue } from "@/lib/issues-view/links";
 import { Card, SectionHeader } from "./bits";
@@ -33,10 +33,7 @@ function LinkedList({
             today={today}
             trailing={
               link ? (
-                <RemoveLinkButton
-                  linkId={link.id}
-                  label={`Remove link to ${issueKey(other.key)}`}
-                />
+                <RemoveLinkButton linkId={link.id} label={`Remove link to ${other.title}`} />
               ) : (
                 <span className="inline-block h-7 w-7" aria-hidden="true" />
               )
@@ -49,7 +46,7 @@ function LinkedList({
 }
 
 /** The dependency map, filtered to this issue's project when it has one. */
-function mapHref(detail: IssueDetail): string {
+export function dependencyMapHref(detail: Pick<IssueDetail, "issue" | "ancestors">): string {
   const root = detail.issue.type === "epic" ? detail.issue : detail.ancestors[0];
   return root?.type === "epic" ? `/graph?project=${root.id}` : "/graph";
 }
@@ -68,37 +65,37 @@ export function DependenciesSection({
     (b) => b.status !== "done" && b.status !== "wont_do",
   ).length;
   return (
-    <Card>
+    <Card className="scroll-mt-24" id="dependencies">
       <SectionHeader
         title="Dependencies"
         color={SECTION_COLORS[0]}
-        count={blockedBy.length + blocks.length}
+        count={blockedBy.length + blocks.length || undefined}
         action={
           <Link
-            href={mapHref(detail)}
+            href={dependencyMapHref(detail)}
             className="rounded-md px-2 py-1 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
           >
             ⇢ View in map
           </Link>
         }
       />
-      <h3 className="eyebrow mb-1">
-        Blocked by{openBlockers > 0 ? ` · ${openBlockers} open` : ""}
+      <h3 className="mb-1 text-xs font-medium text-[var(--muted)]">
+        Waiting on{openBlockers > 0 ? ` · ${openBlockers} open` : ""}
       </h3>
       <LinkedList
         detail={detail}
         items={blockedBy}
         dir="blocked_by"
         today={today}
-        empty="Nothing is blocking this."
+        empty="Nothing — this can start any time."
       />
-      <h3 className="eyebrow mt-4 mb-1">Blocks</h3>
+      <h3 className="mt-4 mb-1 text-xs font-medium text-[var(--muted)]">Holding up</h3>
       <LinkedList
         detail={detail}
         items={blocks}
         dir="blocks"
         today={today}
-        empty="This isn't blocking anything."
+        empty="Nothing is waiting on this."
       />
       <AddLinkPicker
         issueId={detail.issue.id}

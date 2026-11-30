@@ -21,13 +21,10 @@ const issues = [
 const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
 
 describe("matchesSearch", () => {
-  it("matches title, description and key", () => {
+  it("matches title and description, never internal keys", () => {
     expect(matchesSearch(issues[0], "hallway")).toBe(true);
     expect(matchesSearch(issues[4], "FENCE")).toBe(true);
-    expect(matchesSearch(issues[3], "HP-12")).toBe(true);
-    expect(matchesSearch(issues[3], "hp12")).toBe(true);
-    expect(matchesSearch(issues[3], "12")).toBe(true);
-    expect(matchesSearch(issues[0], "12")).toBe(false);
+    expect(matchesSearch(issues[3], "HP-12")).toBe(false);
     expect(matchesSearch(issues[0], "")).toBe(true);
   });
 });

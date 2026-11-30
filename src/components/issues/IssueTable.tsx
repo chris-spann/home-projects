@@ -18,14 +18,15 @@ import { formatDate, isOverdue } from "@/lib/issues-view/format";
 import type { SortKey } from "@/lib/issues-view/params";
 import { orderRows, planMove } from "@/lib/issues-view/reorder";
 import { useRowLink } from "@/components/useRowLink";
-import { BlockedBadge, IssueKey, OnHoldBadge, PriorityGlyph, TypeGlyph } from "./bits";
+import { BlockedBadge, OnHoldBadge, PriorityGlyph, ProgressBar, TypeGlyph } from "./bits";
 import ColumnsMenu from "./ColumnsMenu";
 import IssueStatusSelect from "./IssueStatusSelect";
 
 /** A list row plus the bits of other issues it displays. Built by the page. */
 export interface IssueRow {
   issue: IssueWithMeta;
-  blockerKeys: string[];
+  /** Titles of the open issues blocking this one. */
+  blockers: string[];
   parent: { id: string; title: string; type: IssueWithMeta["type"] } | null;
 }
 
@@ -128,7 +129,7 @@ export default function IssueTable({
       {error && <p className="mb-2 text-sm text-[var(--danger)]">{error}</p>}
       {/* Phones: one card per issue. Reordering is desktop-only (drag and drop needs a mouse). */}
       <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] md:hidden">
-        {shown.map(({ issue: i, blockerKeys, parent }) => {
+        {shown.map(({ issue: i, blockers, parent }) => {
           const closed = isClosed(i.status);
           const overdue = isOverdue(i, today);
           return (
@@ -162,9 +163,12 @@ export default function IssueTable({
                   label={`Status of ${i.title}`}
                 />
               </div>
+              {!closed && i.progressPct > 0 && (
+                <ProgressBar pct={i.progressPct} className="mt-2 w-full" />
+              )}
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
                 <PriorityGlyph priority={i.priority} />
-                <BlockedBadge blockerKeys={blockerKeys} />
+                <BlockedBadge blockers={blockers} />
                 {i.onHold && <OnHoldBadge reason={i.onHoldReason} />}
                 {i.roomName && <span>{i.roomName}</span>}
                 {i.assigneeName && <span>{i.assigneeName}</span>}
@@ -204,7 +208,7 @@ export default function IssueTable({
             </tr>
           </thead>
           <tbody>
-            {shown.map(({ issue: i, blockerKeys, parent }, idx) => {
+            {shown.map(({ issue: i, blockers, parent }, idx) => {
               const closed = isClosed(i.status);
               const overdue = isOverdue(i, today);
               return (
@@ -274,7 +278,7 @@ export default function IssueTable({
                     <Cell
                       key={c.id}
                       id={c.id}
-                      row={{ issue: i, blockerKeys, parent }}
+                      row={{ issue: i, blockers, parent }}
                       today={today}
                       overdue={overdue}
                     />
@@ -293,7 +297,7 @@ export default function IssueTable({
 /** One table cell for a configurable column. */
 function Cell({
   id,
-  row: { issue: i, blockerKeys, parent },
+  row: { issue: i, blockers, parent },
   today,
   overdue,
 }: {
@@ -304,12 +308,6 @@ function Cell({
 }) {
   const muted = `${td} whitespace-nowrap text-[var(--muted)]`;
   switch (id) {
-    case "key":
-      return (
-        <td className={`${td} whitespace-nowrap`}>
-          <IssueKey type={i.type} issueKeyNum={i.key} />
-        </td>
-      );
     case "title":
       return (
         <td className={td}>
@@ -320,7 +318,7 @@ function Cell({
             >
               {i.title}
             </Link>
-            <BlockedBadge blockerKeys={blockerKeys} />
+            <BlockedBadge blockers={blockers} />
             {i.onHold && <OnHoldBadge reason={i.onHoldReason} />}
             {i.childCount > 0 && (
               <span
@@ -346,6 +344,16 @@ function Cell({
       return (
         <td className={td}>
           <IssueStatusSelect issueId={i.id} status={i.status} label={`Status of ${i.title}`} />
+        </td>
+      );
+    case "progress":
+      return (
+        <td className={`${td} w-32`}>
+          {i.status === "wont_do" || i.progressPct === 0 ? (
+            <span className="text-[var(--muted)]">—</span>
+          ) : (
+            <ProgressBar pct={i.progressPct} className="w-28" />
+          )}
         </td>
       );
     case "priority":

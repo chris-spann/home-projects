@@ -6,7 +6,6 @@ import {
   ISSUE_STATUSES,
   ISSUE_TYPES,
   PRIORITIES,
-  issueKey,
   type IssueStatus,
   type IssueType,
   type Priority,
@@ -40,16 +39,6 @@ export function PriorityGlyph({ priority }: { priority: Priority }) {
   );
 }
 
-/** "◆ HP-3" — glyph + key, monospace like the eyebrow labels. */
-export function IssueKey({ type, issueKeyNum }: { type: IssueType; issueKeyNum: number }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <TypeGlyph type={type} />
-      <span className="font-mono text-xs text-[var(--muted)]">{issueKey(issueKeyNum)}</span>
-    </span>
-  );
-}
-
 /** Read-only status pill (the editable one is IssueStatusSelect). */
 export function StatusBadge({ status }: { status: IssueStatus }) {
   return (
@@ -61,14 +50,48 @@ export function StatusBadge({ status }: { status: IssueStatus }) {
   );
 }
 
-export function BlockedBadge({ blockerKeys }: { blockerKeys: string[] }) {
-  if (blockerKeys.length === 0) return null;
+/** "Waiting on 2" — names the blockers on hover. */
+export function BlockedBadge({ blockers }: { blockers: string[] }) {
+  if (blockers.length === 0) return null;
   return (
     <span
       className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${BLOCKED_BADGE}`}
-      title={`Blocked by ${blockerKeys.join(", ")}`}
+      title={`Waiting on: ${blockers.join(", ")}`}
     >
-      Blocked by {blockerKeys.length}
+      {blockers.length === 1 ? "Blocked" : `Blocked by ${blockers.length}`}
+    </span>
+  );
+}
+
+/** Thin read-only progress bar with an optional percentage. */
+export function ProgressBar({
+  pct,
+  label = true,
+  className = "",
+}: {
+  pct: number;
+  label?: boolean;
+  className?: string;
+}) {
+  const full = pct >= 100;
+  return (
+    <span
+      className={`inline-flex items-center gap-2 ${className}`}
+      role="progressbar"
+      aria-valuenow={pct}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={`${pct}% done`}
+    >
+      <span className="h-1.5 min-w-10 flex-1 overflow-hidden rounded-full bg-[#ebe8e2]">
+        <span
+          className={`block h-full rounded-full ${full ? "bg-emerald-600" : "bg-[var(--accent)]"}`}
+          style={{ width: `${pct}%` }}
+        />
+      </span>
+      {label && (
+        <span className="w-8 text-right text-[11px] text-[var(--muted)] tabular-nums">{pct}%</span>
+      )}
     </span>
   );
 }
@@ -116,12 +139,15 @@ export function SectionHeader({
 export function Card({
   children,
   className = "",
+  id,
 }: {
   children: React.ReactNode;
   className?: string;
+  id?: string;
 }) {
   return (
     <section
+      id={id}
       className={`rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 ${className}`}
     >
       {children}

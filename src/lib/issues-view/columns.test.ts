@@ -12,12 +12,12 @@ import {
 } from "./columns";
 
 describe("DEFAULT_COLUMNS", () => {
-  it("lists every column once, hides key by default", () => {
+  it("lists every column once, with progress shown by default", () => {
     expect(new Set(DEFAULT_COLUMNS.map((c) => c.id)).size).toBe(COLUMNS.length);
-    expect(DEFAULT_COLUMNS.find((c) => c.id === "key")?.visible).toBe(false);
     expect(visibleColumns(DEFAULT_COLUMNS).map((c) => c.id)).toEqual([
       "title",
       "status",
+      "progress",
       "priority",
       "room",
       "assignee",
@@ -36,7 +36,7 @@ describe("normalizeColumns", () => {
     expect(parseColumnsSetting(null)).toEqual(DEFAULT_COLUMNS);
   });
 
-  it("keeps saved order, drops unknown/duplicate ids, appends missing columns", () => {
+  it("keeps saved order, drops unknown/duplicate ids, slots in missing columns", () => {
     const out = normalizeColumns([
       { id: "due", visible: true },
       { id: "bogus", visible: true },
@@ -44,15 +44,26 @@ describe("normalizeColumns", () => {
       { id: "due", visible: false }, // duplicate → ignored
       { id: "room", visible: false },
     ]);
-    expect(out.slice(0, 3)).toEqual([
-      { id: "due", visible: true },
-      { id: "title", visible: true },
-      { id: "room", visible: false },
-    ]);
+    // Missing columns come back after their default neighbour, with default visibility.
+    const ids = out.map((c) => c.id);
+    expect(ids[0]).toBe("due");
+    expect(ids.indexOf("title")).toBeLessThan(ids.indexOf("room"));
+    expect(ids.indexOf("status")).toBe(ids.indexOf("title") + 1);
+    expect(ids.indexOf("progress")).toBe(ids.indexOf("status") + 1);
     expect(out).toHaveLength(COLUMNS.length);
-    // Missing columns come back with their default visibility.
+    expect(out.find((c) => c.id === "room")?.visible).toBe(false);
     expect(out.find((c) => c.id === "status")?.visible).toBe(true);
-    expect(out.find((c) => c.id === "key")?.visible).toBe(false);
+  });
+
+  it("drops the retired key column and adds progress after status", () => {
+    const out = normalizeColumns([
+      { id: "key", visible: true },
+      { id: "title", visible: true },
+      { id: "status", visible: true },
+      { id: "due", visible: true },
+    ]);
+    expect(out.slice(0, 4).map((c) => c.id)).toEqual(["title", "status", "progress", "priority"]);
+    expect(out.some((c) => (c.id as string) === "key")).toBe(false);
   });
 });
 

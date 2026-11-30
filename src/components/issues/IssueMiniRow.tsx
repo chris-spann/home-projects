@@ -6,7 +6,7 @@ import type { IssueWithMeta } from "@/lib/types";
 import { BLOCKED_BADGE } from "@/lib/ui";
 import { isClosed } from "@/lib/issues-view/filter";
 import { formatDate, isOverdue } from "@/lib/issues-view/format";
-import { IssueKey, OnHoldBadge, PriorityGlyph } from "./bits";
+import { OnHoldBadge, PriorityGlyph, ProgressBar } from "./bits";
 import IssueStatusSelect from "./IssueStatusSelect";
 
 export default function IssueMiniRow({
@@ -26,7 +26,6 @@ export default function IssueMiniRow({
         closed ? "text-[var(--muted)] opacity-60" : ""
       }`}
     >
-      <IssueKey type={issue.type} issueKeyNum={issue.key} />
       <Link
         href={`/issues/${issue.id}`}
         className={`min-w-0 flex-1 basis-48 font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline sm:basis-auto sm:truncate ${closed ? "line-through" : ""}`}
@@ -39,6 +38,9 @@ export default function IssueMiniRow({
         </span>
       )}
       {issue.onHold && <OnHoldBadge reason={issue.onHoldReason} />}
+      {!closed && issue.progressPct > 0 && (
+        <ProgressBar pct={issue.progressPct} className="hidden w-24 sm:inline-flex" />
+      )}
       <PriorityGlyph priority={issue.priority} />
       <span className="hidden w-20 truncate text-xs text-[var(--muted)] sm:inline">
         {issue.assigneeName ?? "—"}

@@ -18,6 +18,7 @@ const before: Tracked = {
   estCostCents: 1000,
   actualCostCents: null,
   estDurationDays: null,
+  progress: null,
   onHold: false,
   onHoldReason: null,
   recurrenceDays: null,

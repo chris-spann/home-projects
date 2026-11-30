@@ -9,6 +9,24 @@ export const STATUS_COLOR: Record<IssueStatus, string> = {
   wont_do: "bg-stone-200 text-stone-500 line-through",
 };
 
+/** Tinted control surfaces for status pickers (no strike-through, ring for definition). */
+export const STATUS_SOFT: Record<IssueStatus, string> = {
+  backlog: "bg-stone-100 text-stone-700 ring-stone-200",
+  todo: "bg-sky-50 text-sky-800 ring-sky-200",
+  in_progress: "bg-amber-50 text-amber-900 ring-amber-200",
+  done: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  wont_do: "bg-stone-100 text-stone-500 ring-stone-200",
+};
+
+/** Solid fills for the prominent status button at the top of an issue. */
+export const STATUS_SOLID: Record<IssueStatus, string> = {
+  backlog: "bg-stone-500 text-white ring-stone-600",
+  todo: "bg-sky-600 text-white ring-sky-700",
+  in_progress: "bg-amber-500 text-white ring-amber-600",
+  done: "bg-emerald-600 text-white ring-emerald-700",
+  wont_do: "bg-stone-400 text-white ring-stone-500",
+};
+
 export const PRIORITY_COLOR: Record<Priority, string> = {
   urgent: "text-red-700",
   high: "text-orange-600",

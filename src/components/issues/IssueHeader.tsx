@@ -1,92 +1,94 @@
+"use client";
+
 import Link from "next/link";
-import { issueKey, type IssueWithMeta } from "@/lib/types";
-import {
-  BlockedBadge,
-  IssueKey,
-  PriorityGlyph,
-  OnHoldBadge,
-  priorityLabel,
-  secondaryButton,
-  typeLabel,
-} from "./bits";
-import DeleteIssueButton from "./DeleteIssueButton";
-import IssueStatusSelect from "./IssueStatusSelect";
+import { StatusPicker } from "./IssueStatusSelect";
+import ActionsMenu from "./editor/ActionsMenu";
+import { useIssueEditor } from "./editor/IssueEditor";
+import { PriorityField, REPEAT_PRESETS, TitleField } from "./editor/fields";
+
+interface Ref {
+  id: string;
+  title: string;
+}
+
+const chip =
+  "inline-flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-medium ring-1 ring-inset";
 
 export default function IssueHeader({
-  issue,
   ancestors,
-  blockerKeys,
-  editing,
+  blockers,
+  mapHref,
 }: {
-  issue: IssueWithMeta;
-  /** Root epic down to the direct parent. */
-  ancestors: IssueWithMeta[];
-  blockerKeys: string[];
-  editing: boolean;
+  /** Root project down to the direct parent. */
+  ancestors: Ref[];
+  /** Open issues blocking this one. */
+  blockers: Ref[];
+  mapHref: string;
 }) {
+  const { issue, save } = useIssueEditor();
+  const repeat = REPEAT_PRESETS.find((p) => p.days === issue.recurrenceDays)?.label;
+
   return (
     <header className="mb-6">
       <nav
         aria-label="Breadcrumb"
-        className="mb-2 flex flex-wrap items-center gap-1.5 text-xs text-[var(--muted)]"
+        className="mb-2 flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-[var(--muted)]"
       >
-        <Link href="/" className="hover:text-[var(--accent)]">
-          Issues
+        <Link
+          href={issue.type === "epic" ? "/projects" : "/"}
+          className="hover:text-[var(--accent)]"
+        >
+          {issue.type === "epic" ? "Projects" : "Issues"}
         </Link>
         {ancestors.map((a) => (
-          <span key={a.id} className="flex items-center gap-1.5">
-            <span aria-hidden="true">/</span>
-            <Link href={`/issues/${a.id}`} className="hover:text-[var(--accent)]">
-              <span className="font-mono">{issueKey(a.key)}</span> {a.title}
+          <span key={a.id} className="flex min-w-0 items-center gap-1.5">
+            <span aria-hidden="true" className="text-[var(--border)]">
+              /
+            </span>
+            <Link href={`/issues/${a.id}`} className="truncate hover:text-[var(--accent)]">
+              {a.title}
             </Link>
           </span>
         ))}
-        <span aria-hidden="true">/</span>
-        <span className="font-mono">{issueKey(issue.key)}</span>
       </nav>
 
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+      <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <div className="eyebrow mb-1 flex items-center gap-2">
-            <IssueKey type={issue.type} issueKeyNum={issue.key} />
-            <span>{typeLabel(issue.type)}</span>
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight">{issue.title}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <IssueStatusSelect issueId={issue.id} status={issue.status} />
-            <span className="inline-flex items-center gap-1 text-xs text-[var(--muted)]">
-              <PriorityGlyph priority={issue.priority} /> {priorityLabel(issue.priority)}
-            </span>
-            <BlockedBadge blockerKeys={blockerKeys} />
-            {issue.onHold && <OnHoldBadge reason={issue.onHoldReason} />}
-            {issue.recurrenceDays != null && (
-              <span
-                className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)]"
-                title={`Repeats every ${issue.recurrenceDays} days from ${
-                  issue.recurrenceAnchor === "due" ? "the due date" : "completion"
-                }`}
-              >
-                ↻ every {issue.recurrenceDays}d
-              </span>
+          <TitleField />
+        </div>
+        <ActionsMenu mapHref={mapHref} />
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <StatusPicker size="lg" status={issue.status} onChange={(status) => save({ status })} />
+        <PriorityField />
+        {blockers.length > 0 && (
+          <a
+            href="#dependencies"
+            className={`${chip} bg-red-50 text-red-700 ring-red-200 hover:bg-red-100`}
+            title={`Waiting on: ${blockers.map((b) => b.title).join(", ")}`}
+          >
+            <span aria-hidden="true">⛔</span>
+            {blockers.length === 1 ? (
+              <span className="max-w-56 truncate">Waiting on {blockers[0].title}</span>
+            ) : (
+              `Waiting on ${blockers.length} items`
             )}
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          {editing ? (
-            <Link href={`/issues/${issue.id}`} className={secondaryButton}>
-              Done editing
-            </Link>
-          ) : (
-            <Link href={`/issues/${issue.id}?edit=1`} className={secondaryButton}>
-              ✎ Edit
-            </Link>
-          )}
-          <DeleteIssueButton
-            issueId={issue.id}
-            label={`${issueKey(issue.key)} “${issue.title}”`}
-            childCount={issue.childCount}
-          />
-        </div>
+          </a>
+        )}
+        {issue.onHold && (
+          <span
+            className={`${chip} bg-[var(--warn-soft)] text-[var(--warn)] ring-amber-200`}
+            title={issue.onHoldReason ?? undefined}
+          >
+            <span aria-hidden="true">⏸</span> On hold
+          </span>
+        )}
+        {issue.recurrenceDays != null && (
+          <span className={`${chip} bg-[var(--accent-soft)] text-[var(--accent)] ring-transparent`}>
+            <span aria-hidden="true">↻</span> {repeat ?? `Every ${issue.recurrenceDays} days`}
+          </span>
+        )}
       </div>
     </header>
   );

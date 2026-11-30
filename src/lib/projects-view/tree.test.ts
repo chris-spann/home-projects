@@ -22,6 +22,7 @@ function issue(over: Partial<IssueWithMeta> & { id: string }): IssueWithMeta {
     estCostCents: null,
     actualCostCents: null,
     estDurationDays: null,
+    progress: null,
     onHold: false,
     onHoldReason: null,
     recurrenceDays: null,
@@ -37,6 +38,9 @@ function issue(over: Partial<IssueWithMeta> & { id: string }): IssueWithMeta {
     childCount: 0,
     doneChildCount: 0,
     rollup: { estCents: 0, actualCents: 0, varianceCents: 0 },
+    progressPct: 0,
+    progressFromChildren: false,
+    noteCount: 0,
     roomName: null,
     vendorName: null,
     assigneeName: null,
@@ -121,8 +125,8 @@ describe("buildProjectTree", () => {
   it("computes progress, open-task badge and blocked counts over descendants", () => {
     const { groups } = buildProjectTree([
       issue({ id: "e", type: "epic" }),
-      issue({ id: "t1", parentId: "e", status: "done", rank: "a1" }),
-      issue({ id: "t2", parentId: "e", rank: "a2", blocked: true }),
+      issue({ id: "t1", parentId: "e", status: "done", rank: "a1", progressPct: 100 }),
+      issue({ id: "t2", parentId: "e", rank: "a2", blocked: true, progressPct: 50 }),
       issue({ id: "t3", parentId: "e", rank: "a3", status: "wont_do" }),
       issue({ id: "s1", type: "subtask", parentId: "t2", status: "done", rank: "a4" }),
       issue({ id: "s2", type: "subtask", parentId: "t2", rank: "a5", blocked: true, onHold: true }),
@@ -132,7 +136,8 @@ describe("buildProjectTree", () => {
     const s = groups[0].stats;
     expect(s.total).toBe(5); // wont_do excluded
     expect(s.done).toBe(3);
-    expect(s.progressPct).toBe(60);
+    // Average of the top-level tasks' own progress (100 and 50; won't-do ignored).
+    expect(s.progressPct).toBe(75);
     expect(s.openTasks).toBe(1); // only t2 among top-level tasks
     expect(s.blocked).toBe(2);
     expect(s.onHold).toBe(1);

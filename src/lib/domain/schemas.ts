@@ -50,6 +50,7 @@ const issueFields = {
   estCostCents: cents("Estimated cost"),
   actualCostCents: cents("Actual cost"),
   estDurationDays: wholeNumber("Estimated duration", 0, 3650).nullable().optional(),
+  progress: wholeNumber("Progress", 0, 100).nullable().optional(),
   onHold: z.boolean({ error: "On hold must be true or false" }).optional(),
   onHoldReason: optionalText("On-hold reason", 500),
   recurrenceDays: wholeNumber("Repeat interval", 1, 3650).nullable().optional(),

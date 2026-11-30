@@ -20,6 +20,7 @@ export function issue(id: string, overrides: Partial<Issue> = {}): Issue {
     estCostCents: null,
     actualCostCents: null,
     estDurationDays: null,
+    progress: null,
     onHold: false,
     onHoldReason: null,
     recurrenceDays: null,

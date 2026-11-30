@@ -4,9 +4,8 @@ import { revalidatePath } from "next/cache";
 import { ZodError, type ZodType } from "zod";
 import type { ActionResult } from "@/app/actions/result";
 import { scopedLogger } from "@/lib/logger";
-import { issueKey } from "@/lib/types";
 import { CycleError, NotFoundError, ValidationError } from "./errors";
-import { getIssueKeys } from "./issues";
+import { getIssueTitles } from "./issues";
 
 const log = scopedLogger("actions");
 
@@ -26,17 +25,20 @@ function zodMessage(err: ZodError): string {
   return custom || !field ? issue.message : `${field}: ${issue.message}`;
 }
 
-/** "HP-3 → HP-7 → HP-3 would be circular" (ids that vanished are shown as "?"). */
+/**
+ * "That would create a loop: “Paint” → “Drywall” → “Paint”" — titles, never internal keys
+ * (issues that vanished are shown as "another issue").
+ */
 export async function describeCycle(err: CycleError): Promise<string> {
-  const keys = await getIssueKeys(err.path);
+  const titles = await getIssueTitles(err.path);
   const label = (id: string) => {
-    const k = keys.get(id);
-    return k === undefined ? "?" : issueKey(k);
+    const title = titles.get(id);
+    return title === undefined ? "another issue" : `“${title}”`;
   };
   if (err.path.length === 2 && err.path[0] === err.path[1]) {
     return `${label(err.path[0])} can't block itself`;
   }
-  return `${err.path.map(label).join(" → ")} would be circular`;
+  return `That would create a loop: ${err.path.map(label).join(" → ")}`;
 }
 
 export async function describeError(err: unknown, action: string): Promise<string> {

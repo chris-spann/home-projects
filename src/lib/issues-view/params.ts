@@ -14,7 +14,7 @@ export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 
 export const VIEW_OPTIONS: { value: ViewKey; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "ready", label: "Ready to work" },
+  { value: "ready", label: "Ready" },
   { value: "blocked", label: "Blocked" },
 ];
 

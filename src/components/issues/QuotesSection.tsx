@@ -68,7 +68,11 @@ export default function QuotesSection({
   return (
     <Card>
       {dialog}
-      <SectionHeader title="Quotes" color={SECTION_COLORS[5]} count={optimistic.length} />
+      <SectionHeader
+        title="Quotes"
+        color={SECTION_COLORS[5]}
+        count={optimistic.length || undefined}
+      />
       {optimistic.length === 0 ? (
         <p className="text-sm text-[var(--muted)]">No quotes yet.</p>
       ) : (

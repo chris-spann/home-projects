@@ -1,9 +1,9 @@
 // Issue-list column preferences: which columns show and in what order, saved per user.
 
 export type ColumnId =
-  | "key"
   | "title"
   | "status"
+  | "progress"
   | "priority"
   | "room"
   | "assignee"
@@ -23,9 +23,9 @@ export interface ColumnDef {
 }
 
 export const COLUMNS: ColumnDef[] = [
-  { id: "key", label: "Key" },
   { id: "title", label: "Title", required: true },
   { id: "status", label: "Status" },
+  { id: "progress", label: "Progress" },
   { id: "priority", label: "Priority" },
   { id: "room", label: "Room" },
   { id: "assignee", label: "Assignee" },
@@ -50,6 +50,7 @@ export const ISSUE_COLUMNS_SETTING = "issueList.columns";
 const DEFAULT_VISIBLE: ColumnId[] = [
   "title",
   "status",
+  "progress",
   "priority",
   "room",
   "assignee",
@@ -69,7 +70,7 @@ export const DEFAULT_COLUMNS: ColumnPref[] = [
 /**
  * Turn whatever was stored (possibly stale or hand-edited JSON) into a complete, valid list:
  * unknown and duplicate ids dropped, required columns forced visible, and columns added to the
- * app since the user last saved appended at the end with their default visibility.
+ * app since the user last saved slotted in after their default neighbour, with default visibility.
  */
 export function normalizeColumns(raw: unknown): ColumnPref[] {
   if (!Array.isArray(raw)) return DEFAULT_COLUMNS.map((c) => ({ ...c }));
@@ -84,7 +85,20 @@ export function normalizeColumns(raw: unknown): ColumnPref[] {
     const required = COLUMN_BY_ID.get(id as ColumnId)?.required;
     out.push({ id: id as ColumnId, visible: required ? true : visible !== false });
   }
-  for (const def of DEFAULT_COLUMNS) if (!seen.has(def.id)) out.push({ ...def });
+  DEFAULT_COLUMNS.forEach((def, i) => {
+    if (seen.has(def.id)) return;
+    // Place after the nearest earlier default column the user already has.
+    let at = out.length;
+    for (let j = i - 1; j >= 0; j--) {
+      const k = out.findIndex((p) => p.id === DEFAULT_COLUMNS[j].id);
+      if (k >= 0) {
+        at = k + 1;
+        break;
+      }
+    }
+    out.splice(at, 0, { ...def });
+    seen.add(def.id);
+  });
   return out;
 }
 

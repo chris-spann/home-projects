@@ -14,7 +14,7 @@ export type BlocksEdgeData = {
   active: boolean;
   critical: boolean;
   dimmed: boolean;
-  label: string; // "HP-3 blocks HP-7", for the remove button / a11y
+  label: string; // "“Demo” blocks “Drywall”", for the remove button / a11y
 };
 export type BlocksFlowEdge = Edge<BlocksEdgeData, "blocks">;
 

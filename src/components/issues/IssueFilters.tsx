@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import Picker, { Chevron, type PickerOption } from "@/components/ui/Picker";
+import StatusIcon from "@/components/ui/StatusIcon";
 import { useRouter } from "next/navigation";
 import { ISSUE_STATUSES, ISSUE_TYPES, type IssueType, type Room, type User } from "@/lib/types";
 import type { StatusCounts } from "@/lib/issues-view/filter";
@@ -15,35 +17,44 @@ import {
   type SortKey,
 } from "@/lib/issues-view/params";
 
-const pillClass = (active: boolean) =>
-  `rounded-full border px-3 py-1.5 text-xs transition-colors ${
+const ALL = "__all__";
+
+const chipClass = (active: boolean) =>
+  `inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap ring-1 ring-inset transition-colors ${
     active
-      ? "border-[var(--accent)] bg-[var(--accent)] text-white"
-      : "border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--accent)]"
+      ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)] ring-[var(--accent)]/40"
+      : "bg-[var(--surface)] text-[var(--ink)] ring-[var(--border)] hover:bg-[var(--bg)]"
   }`;
 
-function FilterPill({
-  href,
-  active,
-  children,
+/** One filter: a chip that opens the shared picker. */
+function FilterChip<V extends string>({
+  label,
+  value,
+  allLabel,
+  options,
+  onChange,
 }: {
-  href: string;
-  active: boolean;
-  children: React.ReactNode;
+  label: string;
+  value: V | null;
+  allLabel: string;
+  options: PickerOption<V>[];
+  onChange: (next: V | null) => void;
 }) {
+  const current = options.find((o) => o.value === value);
   return (
-    <Link
-      href={href}
-      scroll={false}
-      aria-current={active ? "page" : undefined}
-      className={pillClass(active)}
+    <Picker<string>
+      value={value ?? ALL}
+      options={[{ value: ALL, label: allLabel }, ...options]}
+      onChange={(v) => onChange(v === ALL ? null : (v as V))}
+      label={label}
+      className={chipClass(!!current)}
     >
-      {children}
-    </Link>
+      {current?.icon}
+      {current ? current.label : label}
+      <Chevron />
+    </Picker>
   );
 }
-
-const inlineLabel = "!text-xs !font-medium !normal-case text-[var(--muted)]";
 
 export default function IssueFilters({
   params,
@@ -83,54 +94,8 @@ export default function IssueFilters({
   return (
     <div className="mb-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        {/* Phones: status pills scroll sideways in one row instead of wrapping. */}
-        <div className="-mx-4 flex min-w-0 basis-full [scrollbar-width:none] gap-2 overflow-x-auto px-4 whitespace-nowrap md:mx-0 md:basis-auto md:flex-wrap md:overflow-visible md:px-0">
-          <FilterPill href={listHref(params, { status: null })} active={params.status === null}>
-            All ({counts.all})
-          </FilterPill>
-          {ISSUE_STATUSES.map((s) => (
-            <FilterPill
-              key={s.value}
-              href={listHref(params, { status: params.status === s.value ? null : s.value })}
-              active={params.status === s.value}
-            >
-              {s.label} ({counts[s.value]})
-            </FilterPill>
-          ))}
-          <FilterPill
-            href={listHref(params, { showDone: !params.showDone })}
-            active={params.showDone}
-          >
-            {params.showDone ? "✓ " : ""}Show done
-          </FilterPill>
-        </div>
-
-        <div
-          role="group"
-          aria-label="View"
-          className="order-first grid w-full grid-cols-3 overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--surface)] text-xs md:order-none md:ml-auto md:inline-flex md:w-auto"
-        >
-          {VIEW_OPTIONS.map((v) => (
-            <Link
-              key={v.value}
-              href={listHref(params, { view: v.value })}
-              scroll={false}
-              aria-current={params.view === v.value ? "page" : undefined}
-              className={`border-r border-[var(--border)] px-3 py-2 text-center last:border-0 md:py-1.5 ${
-                params.view === v.value
-                  ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
-                  : "text-[var(--muted)] hover:text-[var(--ink)]"
-              }`}
-            >
-              {v.label}
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
         <form
-          className="w-full sm:w-auto"
+          className="relative w-full md:w-64"
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
@@ -138,80 +103,130 @@ export default function IssueFilters({
             go({ q });
           }}
         >
+          <svg
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--muted)]"
+          >
+            <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            <path
+              d="m10.5 10.5 3 3"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
           <input
             type="search"
             value={q}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search title or HP-12…"
+            placeholder="Search…"
             aria-label="Search issues"
-            className="w-full text-sm sm:w-56"
+            className="h-9 w-full !pl-9 text-sm"
           />
         </form>
-        <select
-          aria-label="Room"
-          value={params.roomId ?? ""}
-          onChange={(e) => go({ roomId: e.target.value || null })}
-          className="text-sm"
-        >
-          <option value="">All rooms</option>
-          {rooms.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Assignee"
-          value={params.assigneeId ?? ""}
-          onChange={(e) => go({ assigneeId: e.target.value || null })}
-          className="text-sm"
-        >
-          <option value="">Anyone</option>
-          {users.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Type"
-          value={params.type ?? ""}
-          onChange={(e) => go({ type: (e.target.value || null) as IssueType | null })}
-          className="text-sm"
-        >
-          <option value="">All types</option>
-          {ISSUE_TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
-        {hasActiveFilters(params) && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="text-xs text-[var(--muted)] underline hover:text-[var(--accent)]"
-          >
-            Clear filters
-          </button>
-        )}
 
-        <div className="ml-auto flex items-center gap-2">
-          <label htmlFor="issue-sort" className={inlineLabel}>
-            Sort by
-          </label>
-          <select
-            id="issue-sort"
-            value={params.sort}
-            onChange={(e) => go({ sort: e.target.value as SortKey })}
-            className="text-sm"
+        {/* Phones: filter chips scroll sideways in one row. */}
+        <div className="-mx-4 flex min-w-0 basis-full [scrollbar-width:none] items-center gap-2 overflow-x-auto px-4 md:mx-0 md:basis-auto md:overflow-visible md:px-0">
+          <FilterChip
+            label="Status"
+            allLabel={`Any status (${counts.all})`}
+            value={params.status}
+            options={ISSUE_STATUSES.map((s) => ({
+              value: s.value,
+              label: s.label,
+              hint: String(counts[s.value]),
+              icon: <StatusIcon status={s.value} />,
+            }))}
+            onChange={(status) => go({ status })}
+          />
+          <FilterChip
+            label="Room"
+            allLabel="All rooms"
+            value={params.roomId}
+            options={rooms.map((r) => ({ value: r.id, label: r.name }))}
+            onChange={(roomId) => go({ roomId })}
+          />
+          <FilterChip
+            label="Assignee"
+            allLabel="Anyone"
+            value={params.assigneeId}
+            options={users.map((u) => ({ value: u.id, label: u.name }))}
+            onChange={(assigneeId) => go({ assigneeId })}
+          />
+          <FilterChip<IssueType>
+            label="Kind"
+            allLabel="All kinds"
+            value={params.type}
+            options={ISSUE_TYPES}
+            onChange={(type) => go({ type })}
+          />
+          <Link
+            href={listHref(params, { showDone: !params.showDone })}
+            scroll={false}
+            aria-pressed={params.showDone}
+            className={chipClass(params.showDone)}
           >
-            {SORT_OPTIONS.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
+            {params.showDone ? "✓ Showing done" : "Show done"}
+          </Link>
+          {hasActiveFilters(params) && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="shrink-0 px-1 text-sm text-[var(--muted)] hover:text-[var(--accent)]"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        <div className="flex w-full items-center gap-2 md:ml-auto md:w-auto">
+          <div
+            role="group"
+            aria-label="View"
+            className="grid flex-1 grid-cols-3 overflow-hidden rounded-lg bg-[var(--surface)] text-[13px] ring-1 ring-[var(--border)] ring-inset sm:text-sm md:inline-flex md:flex-none"
+          >
+            {VIEW_OPTIONS.map((v) => (
+              <Link
+                key={v.value}
+                href={listHref(params, { view: v.value })}
+                scroll={false}
+                aria-current={params.view === v.value ? "page" : undefined}
+                className={`flex h-9 items-center justify-center border-r border-[var(--border)] px-2 whitespace-nowrap last:border-0 sm:px-3 ${
+                  params.view === v.value
+                    ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)]"
+                    : "text-[var(--muted)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {v.label}
+              </Link>
             ))}
-          </select>
+          </div>
+          <Picker<SortKey>
+            value={params.sort}
+            options={SORT_OPTIONS}
+            onChange={(sort) => go({ sort })}
+            label="Sort by"
+            className={chipClass(false)}
+          >
+            <span className="hidden text-[var(--muted)] sm:inline">Sort:</span>
+            <svg
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              className="h-4 w-4 text-[var(--muted)] sm:hidden"
+            >
+              <path
+                d="M5 3v10m0 0-2.5-2.5M5 13l2.5-2.5M11 13V3m0 0L8.5 5.5M11 3l2.5 2.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {SORT_OPTIONS.find((o) => o.value === params.sort)?.label}
+            <Chevron />
+          </Picker>
         </div>
       </div>
     </div>

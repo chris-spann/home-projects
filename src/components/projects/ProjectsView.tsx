@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { updateIssueAction } from "@/app/actions/issues";
 import { useRowLink } from "@/components/useRowLink";
 import PriorityIcon from "@/components/PriorityIcon";
-import { PRIORITIES, issueKey, type IssueStatus, type IssueWithMeta } from "@/lib/types";
+import { PRIORITIES, type IssueStatus, type IssueWithMeta } from "@/lib/types";
 import { BLOCKED_BADGE, ON_HOLD_BADGE, PRIORITY_COLOR, TYPE_GLYPH, formatCents } from "@/lib/ui";
 import {
   expandableIds,
@@ -25,6 +25,7 @@ import {
 import SectionHeader from "./SectionHeader";
 import StatusSelect from "./StatusSelect";
 import ProgressBar from "./ProgressBar";
+import { ProgressBar as MiniProgress } from "@/components/issues/bits";
 
 const PRIORITY_LABEL = Object.fromEntries(PRIORITIES.map((p) => [p.value, p.label]));
 
@@ -65,7 +66,7 @@ export default function ProjectsView({
       const res = await updateIssueAction(issue.id, { status });
       setBusyId(null);
       if (!res.ok) {
-        setError(`Couldn't update ${issueKey(issue.key)}: ${res.error}`);
+        setError(`Couldn't update “${issue.title}”: ${res.error}`);
         return;
       }
       router.refresh();
@@ -274,9 +275,6 @@ function ProjectSection({
         after={
           epic ? (
             <>
-              <span className="shrink-0 font-mono text-xs text-[var(--muted)]">
-                {issueKey(epic.key)}
-              </span>
               <Link
                 href={`/graph?project=${epic.id}`}
                 title="Dependency map for this project"
@@ -294,7 +292,7 @@ function ProjectSection({
           {epic && epicStatus ? (
             <StatusSelect
               value={epicStatus}
-              label={`Status of ${issueKey(epic.key)}`}
+              label={`Status of ${epic.title}`}
               disabled={rows.busyId === epic.id}
               onChange={(s) => rows.onChangeStatus(epic, s)}
             />
@@ -348,6 +346,7 @@ function ProjectSection({
                   <tr className="border-b border-[var(--border)] text-left text-xs tracking-wide text-[var(--muted)] uppercase">
                     <th className="px-3 py-2">Item</th>
                     <th className="px-1.5 py-2">Status</th>
+                    <th className="hidden px-1.5 py-2 md:table-cell">Progress</th>
                     <th className="hidden px-1.5 py-2 md:table-cell">Priority</th>
                     <th className="hidden px-1.5 py-2 md:table-cell">Who</th>
                     <th className="hidden px-1.5 py-2 text-right md:table-cell">Est.</th>
@@ -397,7 +396,7 @@ function Badge({
   return (
     <span
       title={title}
-      className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${className}`}
+      className={`inline-block shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${className}`}
     >
       {children}
     </span>
@@ -434,7 +433,7 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
                       type="button"
                       onClick={() => rows.onToggleExpanded(issue.id)}
                       aria-expanded={open}
-                      aria-label={`${open ? "Collapse" : "Expand"} ${issueKey(issue.key)}`}
+                      aria-label={`${open ? "Collapse" : "Expand"} ${issue.title}`}
                       className="w-4 shrink-0 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
                     >
                       {open ? "▾" : "▸"}
@@ -445,12 +444,6 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
                   <span className="shrink-0 text-xs text-[var(--muted)]" title={issue.type}>
                     {TYPE_GLYPH[issue.type]}
                   </span>
-                  <Link
-                    href={`/issues/${issue.id}`}
-                    className="shrink-0 font-mono text-xs text-[var(--muted)] hover:text-[var(--accent)]"
-                  >
-                    {issueKey(issue.key)}
-                  </Link>
                   <Link
                     href={`/issues/${issue.id}`}
                     className={`min-w-0 truncate font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline ${
@@ -485,10 +478,19 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
               <td className="px-1.5 py-2 align-middle">
                 <StatusSelect
                   value={status}
-                  label={`Status of ${issueKey(issue.key)}`}
+                  label={`Status of ${issue.title}`}
                   disabled={rows.busyId === issue.id}
                   onChange={(s) => rows.onChangeStatus(issue, s)}
                 />
+              </td>
+              <td className="hidden w-32 px-1.5 py-2 align-middle md:table-cell">
+                {status === "done" ? (
+                  <MiniProgress pct={100} />
+                ) : status === "wont_do" || issue.progressPct === 0 ? (
+                  <span className="text-[var(--muted)]">—</span>
+                ) : (
+                  <MiniProgress pct={issue.progressPct} />
+                )}
               </td>
               <td
                 className={`hidden px-1.5 py-2 align-middle whitespace-nowrap md:table-cell ${PRIORITY_COLOR[issue.priority]}`}
@@ -516,7 +518,7 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
                 {issue.type === "task" && (
                   <Link
                     href={`/issues/new?parent=${issue.id}`}
-                    title={`Add a subtask to ${issueKey(issue.key)}`}
+                    title={`Add a subtask to ${issue.title}`}
                     className="rounded-md px-1.5 py-1 text-xs text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
                   >
                     + Subtask

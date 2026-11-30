@@ -83,6 +83,9 @@ export const issues = pgTable(
     estCostCents: integer("est_cost_cents"),
     actualCostCents: integer("actual_cost_cents"),
     estDurationDays: integer("est_duration_days"), // used for critical path
+    // 0–100 "how far along" estimate, set with a slider. Null = not set (treated as 0; done = 100).
+    // Nullable with no default so the column can be added to an existing DSQL table.
+    progress: integer("progress"),
     onHold: boolean("on_hold").notNull().default(false),
     onHoldReason: text("on_hold_reason"),
     // Recurrence: when an issue with recurrenceDays is marked done, the repo creates the
@@ -175,4 +178,18 @@ export const userSettings = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
+);
+
+// Free-form notes on an issue, newest first. Separate from `activity` (which is system-written).
+export const notes = pgTable(
+  "notes",
+  {
+    id: id(),
+    issueId: uuid("issue_id").notNull(),
+    authorId: uuid("author_id").notNull(),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("notes_issue_idx").on(t.issueId, t.createdAt)],
 );

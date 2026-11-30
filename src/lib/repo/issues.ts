@@ -35,6 +35,8 @@ import {
 import { issueActivity, writeActivity, type ActivityRow } from "./activity";
 import { getRepoDb, inTransaction, isUuid, nextTimestamp } from "./db";
 import { NotFoundError, ValidationError } from "./errors";
+import { listNotesFor } from "./notes";
+import { syncStatusAndProgress } from "@/lib/domain/progress";
 import {
   buildMeta,
   issueValues,
@@ -78,7 +80,7 @@ export async function getIssueDetail(id: string): Promise<IssueDetail | null> {
   const blocks = links.filter((l) => l.type === "blocks");
   const related = links.filter((l) => l.type === "relates");
 
-  const [quoteRows, attachmentRows, activity] = await Promise.all([
+  const [quoteRows, attachmentRows, activity, notes] = await Promise.all([
     db.select().from(t.quotes).where(eq(t.quotes.issueId, id)).orderBy(asc(t.quotes.createdAt)),
     db
       .select()
@@ -86,6 +88,7 @@ export async function getIssueDetail(id: string): Promise<IssueDetail | null> {
       .where(eq(t.attachments.issueId, id))
       .orderBy(asc(t.attachments.createdAt)),
     issueActivity(db, id, snap.userNames),
+    listNotesFor(db, id, snap.userNames),
   ]);
 
   return {
@@ -97,6 +100,7 @@ export async function getIssueDetail(id: string): Promise<IssueDetail | null> {
     blocks: pick(blocks.filter((l) => l.sourceId === id).map((l) => l.targetId)),
     related: pick(related.map((l) => (l.sourceId === id ? l.targetId : l.sourceId))),
     links,
+    notes,
     quotes: quoteRows.map((q) =>
       toQuote(q, snap.vendors.get(q.vendorId)?.name ?? "Unknown vendor"),
     ),
@@ -112,15 +116,15 @@ export async function getGraph(): Promise<{ issues: IssueWithMeta[]; links: Issu
 }
 
 /** Issue keys for a set of ids (e.g. to describe a CycleError path). Missing ids are omitted. */
-export async function getIssueKeys(ids: string[]): Promise<Map<string, number>> {
+export async function getIssueTitles(ids: string[]): Promise<Map<string, string>> {
   const valid = [...new Set(ids.filter(isUuid))];
   if (valid.length === 0) return new Map();
   const db = await getRepoDb();
   const rows = await db
-    .select({ id: t.issues.id, key: t.issues.key })
+    .select({ id: t.issues.id, title: t.issues.title })
     .from(t.issues)
     .where(inArray(t.issues.id, valid));
-  return new Map(rows.map((r) => [r.id, r.key]));
+  return new Map(rows.map((r) => [r.id, r.title]));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -252,6 +256,7 @@ async function insertIssue(
     estCostCents: input.estCostCents ?? null,
     actualCostCents: input.actualCostCents ?? null,
     estDurationDays: input.estDurationDays ?? null,
+    progress: status === "done" ? 100 : (input.progress ?? null),
     onHold: input.onHold ?? false,
     onHoldReason: input.onHoldReason ?? null,
     recurrenceDays: input.recurrenceDays ?? null,
@@ -289,6 +294,7 @@ export async function updateIssue(id: string, patch: IssuePatch, actorId: string
       if (value !== undefined) editable[field] = value;
     }
     if (patch.onHold === false && patch.onHoldReason === undefined) draft.onHoldReason = null;
+    Object.assign(draft, syncStatusAndProgress(before, patch));
 
     const next = cleanIssue(draft, snap);
     if (next.type !== before.type) {
@@ -380,6 +386,7 @@ export async function deleteIssue(
       );
     }
     await tx.delete(t.quotes).where(inArray(t.quotes.issueId, ids));
+    await tx.delete(t.notes).where(inArray(t.notes.issueId, ids));
     await tx.delete(t.attachments).where(inArray(t.attachments.issueId, ids));
     await tx.delete(t.issues).where(inArray(t.issues.id, ids));
 
@@ -390,7 +397,7 @@ export async function deleteIssue(
         issueId: id,
         actorId,
         action: "deleted",
-        oldValue: `${issueKey(root.key)}: ${root.title}`,
+        oldValue: root.title,
         newValue: ids.length > 1 ? `with ${ids.length - 1} sub-issue(s)` : null,
       },
     ];

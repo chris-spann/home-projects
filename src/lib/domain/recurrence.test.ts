@@ -20,6 +20,7 @@ const base: Issue = {
   estCostCents: 2500,
   actualCostCents: 2300,
   estDurationDays: 1,
+  progress: null,
   onHold: false,
   onHoldReason: null,
   recurrenceDays: 90,

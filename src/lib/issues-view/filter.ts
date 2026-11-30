@@ -4,7 +4,6 @@
 import {
   CLOSED_STATUSES,
   ISSUE_STATUSES,
-  issueKey,
   type Issue,
   type IssueStatus,
   type IssueWithMeta,
@@ -19,19 +18,13 @@ export function isReady(issue: IssueWithMeta): boolean {
   return (issue.status === "todo" || issue.status === "backlog") && !issue.blocked && !issue.onHold;
 }
 
-/** Matches title, description, or key ("HP-12", "hp12", "12"). */
-export function matchesSearch(
-  issue: Pick<Issue, "key" | "title" | "description">,
-  q: string,
-): boolean {
+/** Matches title or description, case-insensitively. */
+export function matchesSearch(issue: Pick<Issue, "title" | "description">, q: string): boolean {
   const needle = q.trim().toLowerCase();
   if (!needle) return true;
-  const keyMatch = /^(?:hp-?)?(\d+)$/.exec(needle);
-  if (keyMatch && Number(keyMatch[1]) === issue.key) return true;
   return (
     issue.title.toLowerCase().includes(needle) ||
-    (issue.description ?? "").toLowerCase().includes(needle) ||
-    issueKey(issue.key).toLowerCase() === needle
+    (issue.description ?? "").toLowerCase().includes(needle)
   );
 }
 

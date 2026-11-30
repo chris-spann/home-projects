@@ -21,8 +21,11 @@ export default function ProgressBar({
       >
         <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
       </div>
-      <span className="shrink-0 font-mono text-xs text-[var(--muted)]">
-        {total === 0 ? "—" : `${done}/${total}`}
+      <span
+        className="shrink-0 text-xs text-[var(--muted)] tabular-nums"
+        title={total === 0 ? undefined : `${done} of ${total} done`}
+      >
+        {total === 0 ? "—" : `${pct}%`}
       </span>
     </div>
   );

@@ -7,7 +7,6 @@ import {
   ISSUE_STATUSES,
   ISSUE_TYPES,
   PRIORITIES,
-  issueKey,
   type Issue,
   type IssueStatus,
   type IssueType,
@@ -26,9 +25,9 @@ import {
 } from "@/lib/issues-view/form";
 import { primaryButton, secondaryButton, typeLabel } from "./bits";
 
-export type ParentOption = Pick<Issue, "id" | "key" | "type" | "title">;
+export type ParentOption = Pick<Issue, "id" | "type" | "title">;
 
-const fieldset = "rounded-xl border border-[var(--border)] p-4";
+const fieldset = "rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5";
 const checkLabel = "flex items-center gap-2 text-sm !font-normal !normal-case text-[var(--ink)]";
 
 export default function IssueForm({
@@ -99,7 +98,10 @@ export default function IssueForm({
   return (
     <form onSubmit={submit} className="max-w-3xl space-y-6">
       <fieldset className={fieldset}>
-        <legend className="px-1">Basics</legend>
+        <legend className="sr-only">Basics</legend>
+        <h2 aria-hidden="true" className="mb-4 text-sm font-semibold tracking-tight">
+          Basics
+        </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="type">Type</label>
@@ -134,7 +136,7 @@ export default function IssueForm({
               </option>
               {candidates.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {issueKey(p.key)} {p.title}
+                  {p.title}
                 </option>
               ))}
             </select>
@@ -213,6 +215,35 @@ export default function IssueForm({
           />
         </div>
 
+        <div className="mt-4">
+          <div className="flex items-baseline justify-between">
+            <label htmlFor="progress">Progress</label>
+            <span className="text-sm font-semibold tabular-nums">{v.progress}%</span>
+          </div>
+          <input
+            id="progress"
+            type="range"
+            min={0}
+            max={100}
+            step={5}
+            value={v.progress}
+            onChange={(e) => {
+              const progress = Number(e.target.value);
+              // Same rule as the inline slider: moving it off 0 starts the work.
+              setV((prev) => ({
+                ...prev,
+                progress,
+                status:
+                  progress > 0 && (prev.status === "todo" || prev.status === "backlog")
+                    ? "in_progress"
+                    : prev.status,
+              }));
+            }}
+            className="progress-range"
+            style={{ "--pct": `${v.progress}%` } as React.CSSProperties}
+          />
+        </div>
+
         <div className="mt-4 space-y-2">
           <label className={checkLabel}>
             <input
@@ -236,7 +267,10 @@ export default function IssueForm({
       </fieldset>
 
       <fieldset className={fieldset}>
-        <legend className="px-1">Scheduling</legend>
+        <legend className="sr-only">Scheduling</legend>
+        <h2 aria-hidden="true" className="mb-4 text-sm font-semibold tracking-tight">
+          Scheduling
+        </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <InputField
             id="startDate"
@@ -264,7 +298,10 @@ export default function IssueForm({
       </fieldset>
 
       <fieldset className={fieldset}>
-        <legend className="px-1">Budget</legend>
+        <legend className="sr-only">Budget</legend>
+        <h2 aria-hidden="true" className="mb-4 text-sm font-semibold tracking-tight">
+          Budget
+        </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <InputField
             id="estCost"
@@ -286,7 +323,10 @@ export default function IssueForm({
       </fieldset>
 
       <fieldset className={fieldset}>
-        <legend className="px-1">Recurrence</legend>
+        <legend className="sr-only">Recurrence</legend>
+        <h2 aria-hidden="true" className="mb-4 text-sm font-semibold tracking-tight">
+          Recurrence
+        </h2>
         <label className={checkLabel}>
           <input
             type="checkbox"

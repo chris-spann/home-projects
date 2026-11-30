@@ -93,6 +93,8 @@ export interface Issue {
   estCostCents: number | null;
   actualCostCents: number | null;
   estDurationDays: number | null;
+  /** 0–100 slider estimate; null = not set. Use IssueWithMeta.progressPct for display. */
+  progress: number | null;
   onHold: boolean;
   onHoldReason: string | null;
   recurrenceDays: number | null;
@@ -123,6 +125,14 @@ export interface IssueWithMeta extends Issue {
   childCount: number;
   doneChildCount: number;
   rollup: CostRollup;
+  /**
+   * Display progress 0–100. Leaf issues: their slider value (done = 100). Issues with children
+   * (projects, tasks with subtasks): the average of their children, ignoring won't-do.
+   */
+  progressPct: number;
+  /** True when progressPct is computed from children rather than set directly. */
+  progressFromChildren: boolean;
+  noteCount: number;
   roomName: string | null;
   vendorName: string | null;
   assigneeName: string | null;
@@ -170,6 +180,16 @@ export interface ActivityEntry {
   at: string;
 }
 
+export interface Note {
+  id: string;
+  issueId: string;
+  authorId: string;
+  authorName: string | null;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface IssueDetail {
   issue: IssueWithMeta;
   parent: IssueWithMeta | null;
@@ -184,6 +204,7 @@ export interface IssueDetail {
   quotes: Quote[];
   attachments: Attachment[];
   activity: ActivityEntry[];
+  notes: Note[];
 }
 
 export interface IssueFilter {

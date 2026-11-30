@@ -9,7 +9,7 @@ import {
 } from "@/lib/types";
 import { formatDate } from "./format";
 
-/** id -> display name for users, rooms, vendors and issues ("HP-4 Paint hallway"). */
+/** id -> display name for users, rooms, vendors and issues (by title). */
 export type NameLookup = Record<string, string>;
 
 const FIELD_LABELS: Record<string, string> = {
@@ -28,6 +28,7 @@ const FIELD_LABELS: Record<string, string> = {
   actualCostCents: "actual cost",
   amountCents: "amount",
   estDurationDays: "duration",
+  progress: "progress",
   onHold: "on hold",
   onHoldReason: "hold reason",
   recurrenceDays: "repeat interval",
@@ -74,6 +75,8 @@ export function formatValue(
     case "startDate":
     case "dueDate":
       return formatDate(value);
+    case "progress":
+      return `${value}%`;
     case "estDurationDays":
       return `${value} day${value === "1" ? "" : "s"}`;
     case "recurrenceDays":
@@ -83,7 +86,8 @@ export function formatValue(
     case "onHold":
       return value === "true" ? "on" : value === "false" ? "off" : value;
     default:
-      return names[value] ?? value;
+      // Older entries were written with internal "HP-12: " prefixes; never show those.
+      return names[value] ?? value.replace(/^HP-\d+:?\s*/, "");
   }
 }
 

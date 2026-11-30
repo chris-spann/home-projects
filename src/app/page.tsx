@@ -1,7 +1,6 @@
 import { requireUser } from "@/lib/auth/session";
 import { getUserSetting, listIssues, listRooms, listUsers } from "@/lib/repo";
 import { ISSUE_COLUMNS_SETTING, parseColumnsSetting } from "@/lib/issues-view/columns";
-import { issueKey } from "@/lib/types";
 import { applyListFilters, sortIssues } from "@/lib/issues-view/filter";
 import { todayISO } from "@/lib/issues-view/format";
 import { hasActiveFilters, parseListParams } from "@/lib/issues-view/params";
@@ -31,10 +30,7 @@ export default async function IssuesPage({
     const parent = issue.parentId ? byId.get(issue.parentId) : undefined;
     return {
       issue,
-      blockerKeys: issue.openBlockerIds.map((id) => {
-        const b = byId.get(id);
-        return b ? issueKey(b.key) : "?";
-      }),
+      blockers: issue.openBlockerIds.map((id) => byId.get(id)?.title ?? "another issue"),
       parent: parent ? { id: parent.id, title: parent.title, type: parent.type } : null,
     };
   });

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getVendor, listIssues } from "@/lib/repo";
-import { ISSUE_STATUSES, issueKey } from "@/lib/types";
+import { ISSUE_STATUSES } from "@/lib/types";
 import { BLOCKED_BADGE, SECTION_COLORS, STATUS_COLOR, formatCents } from "@/lib/ui";
 import { vendorStats } from "@/lib/projects-view/catalog";
 import { formatDate, telHref, todayIso, websiteHref } from "@/lib/projects-view/format";
@@ -129,9 +129,6 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
                         <Link href={`/issues/${q.issueId}`} className="hover:text-[var(--accent)]">
                           {issue ? (
                             <>
-                              <span className="mr-2 font-mono text-xs text-[var(--muted)]">
-                                {issueKey(issue.key)}
-                              </span>
                               <span className="font-medium">{issue.title}</span>
                             </>
                           ) : (
@@ -185,12 +182,6 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
                 >
                   {STATUS_LABEL[i.status]}
                 </span>
-                <Link
-                  href={`/issues/${i.id}`}
-                  className="font-mono text-xs text-[var(--muted)] hover:text-[var(--accent)]"
-                >
-                  {issueKey(i.key)}
-                </Link>
                 <Link
                   href={`/issues/${i.id}`}
                   className="min-w-0 flex-1 truncate font-medium hover:text-[var(--accent)]"

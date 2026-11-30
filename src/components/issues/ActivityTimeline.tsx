@@ -13,7 +13,11 @@ export default function ActivityTimeline({
 }) {
   return (
     <Card>
-      <SectionHeader title="Activity" color={SECTION_COLORS[3]} count={entries.length} />
+      <SectionHeader
+        title="Activity"
+        color={SECTION_COLORS[3]}
+        count={entries.length || undefined}
+      />
       {entries.length === 0 ? (
         <p className="text-sm text-[var(--muted)]">No activity yet.</p>
       ) : (

@@ -148,7 +148,8 @@ describe("listIssues", () => {
     expect(await titles({ assigneeId: actor })).toEqual(["Electrical rough-in"]);
     expect(await titles({ type: ["epic"] })).toEqual(["Kitchen remodel"]);
     expect(await titles({ search: "rough" })).toEqual(["Electrical rough-in"]);
-    expect(await titles({ search: `HP-${held.key}` })).toEqual(["Permit"]);
+    expect(await titles({ search: `HP-${held.key}` })).toEqual([]);
+    expect(await titles({ search: "permit" })).toEqual(["Permit"]);
 
     await updateIssue(demo.id, { status: "done" }, actor);
     expect(await titles({ blocked: true })).toEqual([]);
@@ -525,7 +526,7 @@ describe("deleteIssue", () => {
     });
     expect((await listActivity({ issueId: epic.id }))[0]).toMatchObject({
       action: "deleted",
-      oldValue: "HP-1: Kitchen",
+      oldValue: "Kitchen",
     });
     await expect(deleteIssue(epic.id, actor)).rejects.toThrow(NotFoundError);
   });

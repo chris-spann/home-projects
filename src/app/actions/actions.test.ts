@@ -82,11 +82,11 @@ describe("issue actions", () => {
     expect((await addLinkAction(b.id, c.id, "blocks")).ok).toBe(true);
     expect(await addLinkAction(c.id, a.id, "blocks")).toEqual({
       ok: false,
-      error: "HP-3 → HP-1 → HP-2 → HP-3 would be circular",
+      error: "That would create a loop: “Drywall” → “Demo” → “Electrical” → “Drywall”",
     });
     expect(await addLinkAction(a.id, a.id, "blocks")).toEqual({
       ok: false,
-      error: "HP-1 can't block itself",
+      error: "“Demo” can't block itself",
     });
   });
 

@@ -23,7 +23,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useState, useTransitio
 import { addLinkAction, removeLinkAction } from "@/app/actions/issues";
 import { useConfirm } from "@/components/useConfirm";
 import { buildGraph, criticalPath, layoutGraph, NODE_STATES, type Positions } from "@/lib/graph";
-import { issueKey, type IssueLink, type IssueWithMeta } from "@/lib/types";
+import type { IssueLink, IssueWithMeta } from "@/lib/types";
 import BlocksEdge, { edgeColor, RemoveLinkContext, type BlocksFlowEdge } from "./BlocksEdge";
 import IssueNode, { type IssueFlowNode } from "./IssueNode";
 import { STATE_COLOR, STATE_MINIMAP_COLOR } from "./theme";
@@ -296,7 +296,7 @@ function GraphCanvas({
           <option value="">All projects</option>
           {epics.map((e) => (
             <option key={e.id} value={e.id}>
-              {issueKey(e.key)} · {e.title}
+              {e.title}
             </option>
           ))}
         </select>
@@ -425,7 +425,7 @@ function GraphCanvas({
 }
 
 function keyOf(issue: IssueWithMeta | undefined) {
-  return issue ? issueKey(issue.key) : "?";
+  return issue ? `“${issue.title}”` : "another issue";
 }
 
 function Legend() {
