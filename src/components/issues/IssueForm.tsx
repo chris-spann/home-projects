@@ -190,8 +190,18 @@ export default function IssueForm({
             id="assignee"
             label="Assignee"
             value={v.assigneeId}
-            onChange={(x) => set("assigneeId", x)}
-            options={users.map((u) => ({ value: u.id, label: u.name }))}
+            onChange={(x) =>
+              setV((prev) => ({
+                ...prev,
+                assigneeId: x,
+                // Assigning a contractor also makes them the task's contractor if none is set.
+                vendorId: !prev.vendorId && vendors.some((vd) => vd.id === x) ? x : prev.vendorId,
+              }))
+            }
+            options={[
+              ...users.map((u) => ({ value: u.id, label: u.name })),
+              ...vendors.map((vd) => ({ value: vd.id, label: `${vd.name} (contractor)` })),
+            ]}
             empty="Unassigned"
           />
           <SelectField

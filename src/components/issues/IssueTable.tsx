@@ -18,7 +18,14 @@ import { formatDate, isOverdue } from "@/lib/issues-view/format";
 import type { SortKey } from "@/lib/issues-view/params";
 import { orderRows, planMove } from "@/lib/issues-view/reorder";
 import { useRowLink } from "@/components/useRowLink";
-import { BlockedBadge, OnHoldBadge, PriorityGlyph, ProgressBar, TypeGlyph } from "./bits";
+import {
+  BlockedBadge,
+  OnHoldBadge,
+  PriorityGlyph,
+  PriorityLabel,
+  ProgressBar,
+  TypeGlyph,
+} from "./bits";
 import ColumnsMenu from "./ColumnsMenu";
 import IssueStatusSelect from "./IssueStatusSelect";
 
@@ -359,7 +366,7 @@ function Cell({
     case "priority":
       return (
         <td className={td}>
-          <PriorityGlyph priority={i.priority} />
+          <PriorityLabel priority={i.priority} />
         </td>
       );
     case "room":

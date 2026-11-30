@@ -30,6 +30,23 @@ function Avatar({ name }: { name: string }) {
   );
 }
 
+function Wrench() {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      className="h-4 w-4 text-[var(--muted)]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12.5 3.5a4 4 0 0 0-4.9 5.2L3 13.3V17h3.7l4.6-4.6a4 4 0 0 0 5.2-4.9l-2.4 2.4-2.6-.7-.7-2.6z" />
+    </svg>
+  );
+}
+
 function Dot({ color }: { color: string | null }) {
   return <span className="h-2.5 w-2.5 rounded-full" style={{ background: color ?? "#a8a29e" }} />;
 }
@@ -81,12 +98,26 @@ export default function DetailsPanel({
             label="Assignee"
             value={issue.assigneeId}
             noneLabel="Unassigned"
-            options={users.map((u) => ({
-              value: u.id,
-              label: u.name,
-              icon: <Avatar name={u.name} />,
-            }))}
-            onChange={(assigneeId) => save({ assigneeId })}
+            options={[
+              ...users.map((u) => ({
+                value: u.id,
+                label: u.name,
+                icon: <Avatar name={u.name} />,
+              })),
+              ...vendors.map((v) => ({
+                value: v.id,
+                label: v.name,
+                hint: v.trade ?? "Contractor",
+                icon: <Wrench />,
+              })),
+            ]}
+            onChange={(assigneeId) => {
+              const isVendor = vendors.some((v) => v.id === assigneeId);
+              // Assigning a contractor also makes them the task's contractor if none is set.
+              save(
+                isVendor && !issue.vendorId ? { assigneeId, vendorId: assigneeId } : { assigneeId },
+              );
+            }}
           />
         </PropertyRow>
         <PropertyRow label="Due">

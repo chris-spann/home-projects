@@ -196,7 +196,9 @@ export function buildMeta(snap: Snapshot): Map<string, IssueWithMeta> {
       noteCount: snap.noteCounts?.get(i.id) ?? 0,
       roomName: i.roomId ? (snap.rooms.get(i.roomId)?.name ?? null) : null,
       vendorName: i.vendorId ? (snap.vendors.get(i.vendorId)?.name ?? null) : null,
-      assigneeName: i.assigneeId ? (snap.userNames.get(i.assigneeId) ?? null) : null,
+      assigneeName: i.assigneeId
+        ? (snap.userNames.get(i.assigneeId) ?? snap.vendors.get(i.assigneeId)?.name ?? null)
+        : null,
     });
   }
   return out;

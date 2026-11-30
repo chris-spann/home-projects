@@ -116,3 +116,11 @@ export const quotePatchSchema = z.object({
   status: quoteStatusSchema.optional(),
   notes: optionalText("Notes", 5000),
 });
+
+export const reviewInputSchema = z.object({
+  rating: wholeNumber("Rating", 1, 5),
+  work: optionalText("What they did", 200),
+  workDate: date("Date of the work"),
+  issueId: optionalId,
+  comment: optionalText("Comment", 5000),
+});

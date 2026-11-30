@@ -19,7 +19,9 @@ export type ActivityAction =
   | "attachment_removed"
   | "quote_added"
   | "quote_updated"
-  | "recurred";
+  | "recurred"
+  /** Status changed automatically to stay in step with its tasks/subtasks (or its parent). */
+  | "status_synced";
 
 export const ISSUE_TYPES: { value: IssueType; label: string }[] = [
   { value: "epic", label: "Project" },
@@ -178,6 +180,35 @@ export interface ActivityEntry {
   oldValue: string | null;
   newValue: string | null;
   at: string;
+}
+
+export interface VendorReview {
+  id: string;
+  vendorId: string;
+  authorId: string;
+  authorName: string | null;
+  /** 1–5 */
+  rating: number;
+  work: string | null;
+  workDate: string | null;
+  issueId: string | null;
+  issueTitle: string | null;
+  comment: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReviewInput {
+  rating: number;
+  work?: string | null;
+  workDate?: string | null;
+  issueId?: string | null;
+  comment?: string | null;
+}
+
+export interface RatingSummary {
+  average: number | null;
+  count: number;
 }
 
 export interface Note {

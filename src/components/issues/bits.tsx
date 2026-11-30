@@ -10,7 +10,7 @@ import {
   type IssueType,
   type Priority,
 } from "@/lib/types";
-import { BLOCKED_BADGE, ON_HOLD_BADGE, STATUS_COLOR, TYPE_GLYPH } from "@/lib/ui";
+import { BLOCKED_BADGE, ON_HOLD_BADGE, PRIORITY_COLOR, STATUS_COLOR, TYPE_GLYPH } from "@/lib/ui";
 
 const label = (list: { value: string; label: string }[], v: string) =>
   list.find((x) => x.value === v)?.label ?? v;
@@ -35,6 +35,18 @@ export function PriorityGlyph({ priority }: { priority: Priority }) {
   return (
     <span className="inline-flex align-middle select-none">
       <PriorityIcon priority={priority} />
+    </span>
+  );
+}
+
+/** Signal-bar icon plus the word, tinted by urgency — the one priority look for every table. */
+export function PriorityLabel({ priority }: { priority: Priority }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap ${PRIORITY_COLOR[priority]}`}
+    >
+      <PriorityIcon priority={priority} />
+      {priorityLabel(priority)}
     </span>
   );
 }

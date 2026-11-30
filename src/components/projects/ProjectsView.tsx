@@ -5,9 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateIssueAction } from "@/app/actions/issues";
 import { useRowLink } from "@/components/useRowLink";
-import PriorityIcon from "@/components/PriorityIcon";
-import { PRIORITIES, type IssueStatus, type IssueWithMeta } from "@/lib/types";
-import { BLOCKED_BADGE, ON_HOLD_BADGE, PRIORITY_COLOR, TYPE_GLYPH, formatCents } from "@/lib/ui";
+import type { IssueStatus, IssueWithMeta } from "@/lib/types";
+import { BLOCKED_BADGE, ON_HOLD_BADGE, TYPE_GLYPH, formatCents } from "@/lib/ui";
 import {
   expandableIds,
   isClosed,
@@ -25,9 +24,7 @@ import {
 import SectionHeader from "./SectionHeader";
 import StatusSelect from "./StatusSelect";
 import ProgressBar from "./ProgressBar";
-import { ProgressBar as MiniProgress } from "@/components/issues/bits";
-
-const PRIORITY_LABEL = Object.fromEntries(PRIORITIES.map((p) => [p.value, p.label]));
+import { ProgressBar as MiniProgress, PriorityLabel } from "@/components/issues/bits";
 
 type StatusOverrides = Record<string, IssueStatus>;
 
@@ -344,11 +341,11 @@ function ProjectSection({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-[var(--border)] text-left text-xs tracking-wide text-[var(--muted)] uppercase">
-                    <th className="px-3 py-2">Item</th>
+                    <th className="px-3 py-2">Task</th>
                     <th className="px-1.5 py-2">Status</th>
                     <th className="hidden px-1.5 py-2 md:table-cell">Progress</th>
                     <th className="hidden px-1.5 py-2 md:table-cell">Priority</th>
-                    <th className="hidden px-1.5 py-2 md:table-cell">Who</th>
+                    <th className="hidden px-1.5 py-2 md:table-cell">Assignee</th>
                     <th className="hidden px-1.5 py-2 text-right md:table-cell">Est.</th>
                     <th className="hidden px-1.5 py-2 text-right md:table-cell">Actual</th>
                     <th className="hidden px-1.5 py-2 md:table-cell">Due</th>
@@ -492,13 +489,8 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
                   <MiniProgress pct={issue.progressPct} />
                 )}
               </td>
-              <td
-                className={`hidden px-1.5 py-2 align-middle whitespace-nowrap md:table-cell ${PRIORITY_COLOR[issue.priority]}`}
-              >
-                <span className="mr-1.5 inline-flex align-middle">
-                  <PriorityIcon priority={issue.priority} />
-                </span>
-                {PRIORITY_LABEL[issue.priority]}
+              <td className="hidden px-1.5 py-2 align-middle md:table-cell">
+                <PriorityLabel priority={issue.priority} />
               </td>
               <td className="hidden px-1.5 py-2 align-middle whitespace-nowrap text-[var(--muted)] md:table-cell">
                 {issue.assigneeName ?? "—"}

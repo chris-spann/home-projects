@@ -5,7 +5,14 @@ import Link from "next/link";
 import Picker, { Chevron, type PickerOption } from "@/components/ui/Picker";
 import StatusIcon from "@/components/ui/StatusIcon";
 import { useRouter } from "next/navigation";
-import { ISSUE_STATUSES, ISSUE_TYPES, type IssueType, type Room, type User } from "@/lib/types";
+import {
+  ISSUE_STATUSES,
+  ISSUE_TYPES,
+  type IssueType,
+  type Room,
+  type User,
+  type Vendor,
+} from "@/lib/types";
 import type { StatusCounts } from "@/lib/issues-view/filter";
 import {
   DEFAULT_LIST_PARAMS,
@@ -61,11 +68,14 @@ export default function IssueFilters({
   counts,
   rooms,
   users,
+  vendors = [],
 }: {
   params: ListParams;
   counts: StatusCounts;
   rooms: Room[];
   users: User[];
+  /** Contractors can be assignees too. */
+  vendors?: Vendor[];
 }) {
   const router = useRouter();
   const [q, setQ] = useState(params.q);
@@ -151,7 +161,10 @@ export default function IssueFilters({
             label="Assignee"
             allLabel="Anyone"
             value={params.assigneeId}
-            options={users.map((u) => ({ value: u.id, label: u.name }))}
+            options={[
+              ...users.map((u) => ({ value: u.id, label: u.name })),
+              ...vendors.map((v) => ({ value: v.id, label: v.name, hint: "contractor" })),
+            ]}
             onChange={(assigneeId) => go({ assigneeId })}
           />
           <FilterChip<IssueType>

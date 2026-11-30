@@ -37,6 +37,7 @@ import { getRepoDb, inTransaction, isUuid, nextTimestamp } from "./db";
 import { NotFoundError, ValidationError } from "./errors";
 import { listNotesFor } from "./notes";
 import { syncStatusAndProgress } from "@/lib/domain/progress";
+import { planStatusSync, type SyncTriggers } from "@/lib/domain/status-sync";
 import {
   buildMeta,
   issueValues,
@@ -173,7 +174,12 @@ function cleanIssue(draft: Issue, snap: Snapshot): Issue {
   if (i.vendorId !== null && !snap.vendors.has(i.vendorId)) {
     throw new ValidationError("Vendor not found");
   }
-  if (i.assigneeId !== null && !snap.userNames.has(i.assigneeId)) {
+  // The assignee is a household member or a contractor (ids are UUIDs, so they can't collide).
+  if (
+    i.assigneeId !== null &&
+    !snap.userNames.has(i.assigneeId) &&
+    !snap.vendors.has(i.assigneeId)
+  ) {
     throw new ValidationError("Assignee not found");
   }
 
@@ -224,6 +230,7 @@ export async function createIssue(input: IssueInput, actorId: string): Promise<I
   return inTransaction(async (tx) => {
     const snap = await loadSnapshot(tx);
     const created = await insertIssue(tx, snap, input, actorId);
+    await applyStatusSync(tx, snap, { recheck: [created.parentId] }, actorId);
     log.debug(`created ${issueKey(created.key)}`, { id: created.id, type: created.type });
     return created;
   });
@@ -327,7 +334,14 @@ export async function updateIssue(id: string, patch: IssuePatch, actorId: string
     if (spawn) await spawnNextInstance(tx, snap, next, actorId, now);
     else if (recurs)
       log.info(`${issueKey(next.key)} done; next instance already open, not recurring`);
-    return next;
+
+    // Keep the project → task → subtask tree in step (see domain/status-sync.ts).
+    const statusChanged = before.status !== next.status;
+    const parentChanged = before.parentId !== next.parentId;
+    const recheck = spawn ? [next.parentId] : [];
+    if (statusChanged || parentChanged) recheck.push(before.parentId, next.parentId);
+    await applyStatusSync(tx, snap, { cascadeFrom: statusChanged ? [id] : [], recheck }, actorId);
+    return snap.issuesById.get(id) ?? next;
   });
 }
 
@@ -338,6 +352,61 @@ function hasOpenSibling(snap: Snapshot, issue: Issue): boolean {
     (i) =>
       i.id !== issue.id && (i.recurrenceSeriesId === series || i.id === series) && isOpen(i.status),
   );
+}
+
+/**
+ * Applies planStatusSync's changes: each issue's status (and its slider/completedAt to match),
+ * an activity row saying it happened automatically, and the in-memory snapshot. Issues that
+ * become Done this way and repeat get their next instance, which may reopen the parent again.
+ */
+async function applyStatusSync(
+  tx: Db,
+  snap: Snapshot,
+  triggers: SyncTriggers,
+  actorId: string,
+  depth = 0,
+): Promise<void> {
+  const plan = planStatusSync(snap.issues, triggers);
+  if (plan.length === 0) return;
+  const now = nextTimestamp();
+  const rows: ActivityRow[] = [];
+  const toRepeat: Issue[] = [];
+  for (const c of plan) {
+    const cur = snap.issuesById.get(c.id);
+    if (!cur) continue;
+    const next: Issue = { ...cur, ...syncStatusAndProgress(cur, { status: c.to }) };
+    if (isClosed(c.to) && !isClosed(cur.status)) next.completedAt = now.toISOString();
+    if (!isClosed(c.to)) next.completedAt = null;
+    next.updatedAt = now.toISOString();
+    await tx.update(t.issues).set(issueValues(next)).where(eq(t.issues.id, c.id));
+    snap.issuesById.set(c.id, next);
+    snap.issues = snap.issues.map((i) => (i.id === c.id ? next : i));
+    rows.push({
+      issueId: c.id,
+      actorId,
+      action: "status_synced",
+      field: "status",
+      oldValue: c.from,
+      newValue: c.to,
+    });
+    // Bulk-closing a project shouldn't spawn chores; finishing a repeating task's subtasks should.
+    if (c.reason === "up" && c.to === "done" && next.recurrenceDays !== null) toRepeat.push(next);
+  }
+  await writeActivity(tx, rows);
+  log.debug("status sync", { changes: plan.length });
+
+  if (depth > 3) return; // a repeat can reopen its parent once; never loop
+  for (const done of toRepeat) {
+    if (hasOpenSibling(snap, done)) continue;
+    done.recurrenceSeriesId ??= done.id;
+    await tx
+      .update(t.issues)
+      .set({ recurrenceSeriesId: done.recurrenceSeriesId })
+      .where(eq(t.issues.id, done.id));
+    const created = await spawnNextInstance(tx, snap, done, actorId, now);
+    if (created)
+      await applyStatusSync(tx, snap, { recheck: [created.parentId] }, actorId, depth + 1);
+  }
 }
 
 async function spawnNextInstance(
@@ -387,6 +456,11 @@ export async function deleteIssue(
     }
     await tx.delete(t.quotes).where(inArray(t.quotes.issueId, ids));
     await tx.delete(t.notes).where(inArray(t.notes.issueId, ids));
+    // Reviews outlive the task; they just stop pointing at it.
+    await tx
+      .update(t.vendorReviews)
+      .set({ issueId: null })
+      .where(inArray(t.vendorReviews.issueId, ids));
     await tx.delete(t.attachments).where(inArray(t.attachments.issueId, ids));
     await tx.delete(t.issues).where(inArray(t.issues.id, ids));
 
@@ -417,6 +491,9 @@ export async function deleteIssue(
       }
     }
     await writeActivity(tx, rows);
+    snap.issues = snap.issues.filter((i) => !doomed.has(i.id));
+    for (const d of doomed) snap.issuesById.delete(d);
+    await applyStatusSync(tx, snap, { recheck: [root.parentId] }, actorId);
     log.info(`deleted ${issueKey(root.key)}`, { issues: ids.length, links: touching.length });
     return { deletedS3Keys: attachmentRows.map((r) => r.s3Key) };
   });

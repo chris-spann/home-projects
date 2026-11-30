@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getVendor, listIssues } from "@/lib/repo";
+import { requireUser } from "@/lib/auth/session";
+import { getVendor, listIssues, listReviews } from "@/lib/repo";
+import { summarize } from "@/lib/repo/reviews";
+import ReviewsSection from "@/components/catalog/ReviewsSection";
+import Stars from "@/components/ui/Stars";
 import { ISSUE_STATUSES } from "@/lib/types";
 import { BLOCKED_BADGE, SECTION_COLORS, STATUS_COLOR, formatCents } from "@/lib/ui";
 import { vendorStats } from "@/lib/projects-view/catalog";
@@ -15,9 +19,21 @@ const STATUS_LABEL = Object.fromEntries(ISSUE_STATUSES.map((s) => [s.value, s.la
 
 export default async function VendorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [detail, allIssues] = await Promise.all([getVendor(id), listIssues()]);
+  const [me, detail, allIssues, reviews] = await Promise.all([
+    requireUser(),
+    getVendor(id),
+    listIssues(),
+    listReviews(id),
+  ]);
   if (!detail) notFound();
   const { vendor, quotes, issues } = detail;
+  const rating = summarize(reviews).get(vendor.id) ?? { average: null, count: 0 };
+  // Reviews can point at any task; this contractor's own come first.
+  const mine = new Set(issues.map((i) => i.id));
+  const reviewTasks = [
+    ...issues,
+    ...allIssues.filter((i) => !mine.has(i.id) && i.type !== "epic"),
+  ].map(({ id: taskId, title }) => ({ id: taskId, title }));
   // Quotes can be on issues this vendor isn't assigned to, so look titles up globally.
   const issueById = new Map(allIssues.map((i) => [i.id, i]));
   const stats = vendorStats(issues, quotes);
@@ -80,7 +96,24 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
           </Field>
         </div>
 
-        <div className="grid grid-cols-2 content-start gap-4 md:col-span-2">
+        <div className="grid grid-cols-2 content-start gap-4 md:col-span-2 lg:grid-cols-3">
+          <a
+            href="#reviews"
+            className="col-span-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 hover:border-[var(--accent)] lg:col-span-1"
+          >
+            <div className="eyebrow">Rating</div>
+            {rating.count > 0 ? (
+              <div className="mt-1 flex items-center gap-2">
+                <span className="text-2xl font-semibold tracking-tight">
+                  {rating.average?.toFixed(1)}
+                </span>
+                <Stars value={rating.average ?? 0} />
+                <span className="text-xs text-[var(--muted)]">({rating.count})</span>
+              </div>
+            ) : (
+              <div className="mt-1 text-sm text-[var(--muted)]">Not rated yet</div>
+            )}
+          </a>
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
             <div className="eyebrow">Open tasks</div>
             <div className="mt-1 text-2xl font-semibold tracking-tight">{stats.openIssues}</div>
@@ -92,6 +125,17 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
             </div>
           </div>
         </div>
+      </div>
+
+      <div id="reviews" className="scroll-mt-24">
+        <ReviewsSection
+          vendorId={vendor.id}
+          vendorName={vendor.name}
+          reviews={reviews}
+          summary={rating}
+          tasks={reviewTasks}
+          meId={me.id}
+        />
       </div>
 
       <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
@@ -166,12 +210,12 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
           color={SECTION_COLORS[1]}
           title="Linked tasks"
           count={issues.length}
-          countLabel={`${issues.length} linked issue${issues.length === 1 ? "" : "s"}`}
+          countLabel={`${issues.length} linked task${issues.length === 1 ? "" : "s"}`}
         />
         {issues.length === 0 ? (
           <p className="px-4 py-4 text-sm text-[var(--muted)]">
-            Not assigned to anything yet. Set the contractor on a task, or accept one of their
-            quotes.
+            Not on anything yet. Assign them to a task, set them as its contractor, or accept one of
+            their quotes.
           </p>
         ) : (
           <ul className="divide-y divide-[var(--border)]">

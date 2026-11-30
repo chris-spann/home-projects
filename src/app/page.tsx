@@ -1,5 +1,5 @@
 import { requireUser } from "@/lib/auth/session";
-import { getUserSetting, listIssues, listRooms, listUsers } from "@/lib/repo";
+import { getUserSetting, listIssues, listRooms, listUsers, listVendors } from "@/lib/repo";
 import { ISSUE_COLUMNS_SETTING, parseColumnsSetting } from "@/lib/issues-view/columns";
 import { applyListFilters, sortIssues } from "@/lib/issues-view/filter";
 import { todayISO } from "@/lib/issues-view/format";
@@ -17,10 +17,11 @@ export default async function IssuesPage({
   const params = parseListParams(await searchParams);
   // Load everything once: counts, filters and drag-reorder neighbours all need the full list.
   const me = await requireUser();
-  const [issues, rooms, users, columnsSetting] = await Promise.all([
+  const [issues, rooms, users, vendors, columnsSetting] = await Promise.all([
     listIssues(),
     listRooms(),
     listUsers(),
+    listVendors(),
     getUserSetting(me.id, ISSUE_COLUMNS_SETTING),
   ]);
   const byId = new Map(issues.map((i) => [i.id, i]));
@@ -43,7 +44,7 @@ export default async function IssuesPage({
           {rows.length} shown · {issues.length} total
         </span>
       </div>
-      <IssueFilters params={params} counts={counts} rooms={rooms} users={users} />
+      <IssueFilters params={params} counts={counts} rooms={rooms} users={users} vendors={vendors} />
       <IssueTable
         rows={tableRows}
         columns={parseColumnsSetting(columnsSetting)}

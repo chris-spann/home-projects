@@ -36,8 +36,12 @@ const optText = (v: string | null | undefined): string | null => {
  * Clears `column` on every issue that references `id`, logging one "updated" activity row per
  * issue. Catalog deletes carry no actor, so these rows have actorId null.
  */
-async function clearIssueRefs(tx: Db, column: "roomId" | "vendorId", id: string): Promise<void> {
-  const col = column === "roomId" ? t.issues.roomId : t.issues.vendorId;
+async function clearIssueRefs(
+  tx: Db,
+  column: "roomId" | "vendorId" | "assigneeId",
+  id: string,
+): Promise<void> {
+  const col = t.issues[column];
   const affected = await tx.select({ id: t.issues.id }).from(t.issues).where(eq(col, id));
   if (affected.length === 0) return;
   await tx
@@ -138,7 +142,8 @@ export async function getVendor(
   return {
     vendor,
     quotes: quoteRows.map((q) => toQuote(q, vendor.name)),
-    issues: [...buildMeta(snap).values()].filter((i) => i.vendorId === id),
+    // Tasks they're hired for, or assigned to.
+    issues: [...buildMeta(snap).values()].filter((i) => i.vendorId === id || i.assigneeId === id),
   };
 }
 
@@ -177,6 +182,7 @@ export async function deleteVendor(id: string): Promise<void> {
     const [row] = await tx.select().from(t.vendors).where(eq(t.vendors.id, id));
     if (!row) throw new NotFoundError("Vendor not found");
     await clearIssueRefs(tx, "vendorId", id);
+    await clearIssueRefs(tx, "assigneeId", id); // contractors can be assignees too
     const quoteRows = await tx.select().from(t.quotes).where(eq(t.quotes.vendorId, id));
     if (quoteRows.length > 0) {
       await tx.delete(t.quotes).where(
@@ -197,6 +203,7 @@ export async function deleteVendor(id: string): Promise<void> {
         })),
       );
     }
+    await tx.delete(t.vendorReviews).where(eq(t.vendorReviews.vendorId, id));
     await tx.delete(t.vendors).where(eq(t.vendors.id, id));
   });
 }

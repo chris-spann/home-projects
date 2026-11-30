@@ -193,3 +193,22 @@ export const notes = pgTable(
   },
   (t) => [index("notes_issue_idx").on(t.issueId, t.createdAt)],
 );
+
+// Household ratings of a contractor's past work. A review may point at a task here, but doesn't
+// have to: plenty of past jobs predate the app.
+export const vendorReviews = pgTable(
+  "vendor_reviews",
+  {
+    id: id(),
+    vendorId: uuid("vendor_id").notNull(),
+    authorId: uuid("author_id").notNull(),
+    rating: integer("rating").notNull(), // 1–5
+    work: text("work"), // "Replaced the water heater"
+    workDate: date("work_date"),
+    issueId: uuid("issue_id"),
+    comment: text("comment"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("vendor_reviews_vendor_idx").on(t.vendorId, t.createdAt)],
+);

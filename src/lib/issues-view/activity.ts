@@ -140,6 +140,8 @@ export function formatActivity(entry: ActivityEntry, names: NameLookup = {}): st
       case "quote_updated":
         if (!field) return "updated a quote";
         return changeSentence(`quote ${fieldLabel(field)}`, oldText, newText);
+      case "status_synced":
+        return `changed something inside, so status moved ${oldText ?? "?"} → ${newText ?? "?"} automatically`;
       case "recurred":
         return newText
           ? `completed a repeat — next one ${newText}`

@@ -7,11 +7,13 @@ import { deleteVendorAction } from "@/app/actions/catalog";
 import type { Vendor } from "@/lib/types";
 import { formatCents } from "@/lib/ui";
 import type { VendorStats } from "@/lib/projects-view/catalog";
+import type { RatingSummary } from "@/lib/types";
+import Stars from "@/components/ui/Stars";
 import { telHref } from "@/lib/projects-view/format";
 import { useConfirm } from "@/components/useConfirm";
 import VendorForm from "./VendorForm";
 
-export type VendorRow = Vendor & VendorStats;
+export type VendorRow = Vendor & VendorStats & { rating?: RatingSummary };
 
 export default function VendorsManager({ initialVendors }: { initialVendors: VendorRow[] }) {
   const router = useRouter();
@@ -77,6 +79,7 @@ export default function VendorsManager({ initialVendors }: { initialVendors: Ven
               <tr className="border-b border-[var(--border)] text-left text-xs tracking-wide text-[var(--muted)] uppercase">
                 <th className="px-3 py-2">Name</th>
                 <th className="px-1.5 py-2">Trade</th>
+                <th className="px-1.5 py-2">Rating</th>
                 <th className="px-1.5 py-2">Phone</th>
                 <th className="px-1.5 py-2">Email</th>
                 <th className="px-1.5 py-2 text-right">Open tasks</th>
@@ -99,6 +102,25 @@ export default function VendorsManager({ initialVendors }: { initialVendors: Ven
                     </Link>
                   </td>
                   <td className="px-1.5 py-2 align-middle text-[var(--muted)]">{v.trade || "—"}</td>
+                  <td className="px-1.5 py-2 align-middle whitespace-nowrap">
+                    {v.rating && v.rating.count > 0 ? (
+                      <Link
+                        href={`/vendors/${v.id}#reviews`}
+                        className="inline-flex items-center gap-1.5 hover:text-[var(--accent)]"
+                        title={`${v.rating.average} from ${v.rating.count} review${v.rating.count === 1 ? "" : "s"}`}
+                      >
+                        <Stars value={v.rating.average ?? 0} size={14} />
+                        <span className="text-xs text-[var(--muted)]">({v.rating.count})</span>
+                      </Link>
+                    ) : (
+                      <Link
+                        href={`/vendors/${v.id}#reviews`}
+                        className="text-xs text-[var(--muted)] hover:text-[var(--accent)]"
+                      >
+                        Rate
+                      </Link>
+                    )}
+                  </td>
                   <td className="px-1.5 py-2 align-middle whitespace-nowrap">
                     {v.phone ? (
                       <a href={telHref(v.phone)} className="hover:text-[var(--accent)]">
