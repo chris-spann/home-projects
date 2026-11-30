@@ -2,11 +2,16 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db/client";
-import { burnPasswordCheck, verifyPassword } from "@/lib/auth/password";
+import {
+  burnPasswordCheck,
+  hashPassword,
+  passwordProblem,
+  verifyPassword,
+} from "@/lib/auth/password";
 import { loginLimiters } from "@/lib/auth/rate-limit";
-import { endSession, startSession } from "@/lib/auth/session";
+import { endSession, requireUser, startSession } from "@/lib/auth/session";
 import { safeNextPath } from "@/lib/auth/tokens";
-import { findUserByEmail, normalizeEmail } from "@/lib/auth/users";
+import { findUserByEmail, normalizeEmail, updateUserPassword } from "@/lib/auth/users";
 import type { ActionResult } from "./result";
 
 const GENERIC_ERROR = "Wrong email or password";
@@ -58,4 +63,36 @@ export async function signInAction(formData: FormData): Promise<ActionResult> {
 export async function signOutAction(): Promise<void> {
   await endSession();
   redirect("/login");
+}
+
+/**
+ * Form fields: current, password, confirm. Changes the signed-in user's password, signs them out
+ * on every other device, and keeps this browser signed in.
+ */
+export async function changePasswordAction(formData: FormData): Promise<ActionResult> {
+  const me = await requireUser();
+  const current = String(formData.get("current") ?? "");
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (!current || !password) return { ok: false, error: "Fill in all three fields" };
+  if (password !== confirm) return { ok: false, error: "The new passwords don't match" };
+  if (password === current) return { ok: false, error: "Pick a password you haven't been using" };
+  const problem = passwordProblem(password);
+  if (problem) return { ok: false, error: problem };
+
+  // Same lockout as sign-in, so this can't be used to guess the current password.
+  const limiters = loginLimiters();
+  const wait = limiters.email.retryAfterMs(me.email);
+  if (wait > 0) return { ok: false, error: lockedMessage(wait) };
+
+  const db = await getDb();
+  const user = await findUserByEmail(db, me.email);
+  if (!user || !(await verifyPassword(current, user.passwordHash))) {
+    limiters.email.recordFailure(me.email);
+    return { ok: false, error: "Your current password isn't right" };
+  }
+  limiters.email.reset(me.email);
+  await updateUserPassword(db, user.id, await hashPassword(password));
+  await startSession(user.id);
+  return { ok: true, data: undefined };
 }

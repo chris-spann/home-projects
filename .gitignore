@@ -13,3 +13,6 @@ next-env.d.ts
 /logs
 # SST
 .sst
+# OpenNext build output (sst deploy)
+.open-next
+sst-env.d.ts

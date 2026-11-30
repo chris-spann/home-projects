@@ -8,6 +8,7 @@ const config = [
       ".next/**",
       ".claude/**",
       ".sst/**",
+      ".open-next/**",
       "data/**",
       "out/**",
       "build/**",
