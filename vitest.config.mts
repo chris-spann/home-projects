@@ -18,6 +18,7 @@ export default defineConfig({
       // and the reported test count is silently multiplied.
       "**/.claude/**",
       "**/.sst/**",
+      "**/.open-next/**",
     ],
   },
 });
