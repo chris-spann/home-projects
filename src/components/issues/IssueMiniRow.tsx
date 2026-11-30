@@ -1,6 +1,7 @@
 // Compact issue row for the detail page's children / dependency / related lists.
 // Hook-free so both server and client sections can render it.
 import Link from "next/link";
+import ClickableLi from "@/components/ClickableLi";
 import type { IssueWithMeta } from "@/lib/types";
 import { BLOCKED_BADGE } from "@/lib/ui";
 import { isClosed } from "@/lib/issues-view/filter";
@@ -19,8 +20,9 @@ export default function IssueMiniRow({
 }) {
   const closed = isClosed(issue.status);
   return (
-    <li
-      className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-[var(--border)] py-2 text-sm last:border-0 ${
+    <ClickableLi
+      href={`/issues/${issue.id}`}
+      className={`-mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border-b border-[var(--border)] px-2 py-2 text-sm last:border-0 hover:bg-[var(--accent-soft)]/40 ${
         closed ? "text-[var(--muted)] opacity-60" : ""
       }`}
     >
@@ -52,6 +54,6 @@ export default function IssueMiniRow({
         label={`Status of ${issue.title}`}
       />
       {trailing}
-    </li>
+    </ClickableLi>
   );
 }

@@ -4,6 +4,7 @@ import { Fragment, useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateIssueAction } from "@/app/actions/issues";
+import { useRowLink } from "@/components/useRowLink";
 import { PRIORITIES, issueKey, type IssueStatus, type IssueWithMeta } from "@/lib/types";
 import {
   BLOCKED_BADGE,
@@ -395,6 +396,7 @@ function Badge({
 }
 
 function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
+  const { rowProps } = useRowLink();
   return (
     <>
       {nodes.map((n) => {
@@ -408,7 +410,8 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
         return (
           <Fragment key={issue.id}>
             <tr
-              className={`border-b border-[var(--border)] last:border-0 hover:bg-[var(--accent-soft)]/40 ${
+              {...rowProps(`/issues/${issue.id}`)}
+              className={`cursor-pointer border-b border-[var(--border)] last:border-0 hover:bg-[var(--accent-soft)]/40 ${
                 closed ? "text-[var(--muted)]" : ""
               }`}
             >

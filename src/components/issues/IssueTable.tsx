@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { moveIssueAction } from "@/app/actions/issues";
@@ -10,6 +10,7 @@ import { isClosed } from "@/lib/issues-view/filter";
 import { formatDate, isOverdue } from "@/lib/issues-view/format";
 import type { SortKey } from "@/lib/issues-view/params";
 import { orderRows, planMove } from "@/lib/issues-view/reorder";
+import { useRowLink } from "@/components/useRowLink";
 import { BlockedBadge, IssueKey, OnHoldBadge, PriorityGlyph, TypeGlyph } from "./bits";
 import IssueStatusSelect from "./IssueStatusSelect";
 
@@ -46,6 +47,11 @@ export default function IssueTable({
   const [, startTransition] = useTransition();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  // Drags may only start from the left (rank/⠿) cell. Rows stay draggable so the browser can
+  // begin a drag, but onDragStart cancels any drag that didn't start in the handle cell; a plain
+  // click anywhere else in the row opens the issue.
+  const handleDownId = useRef<string | null>(null);
+  const { rowProps } = useRowLink();
   const [error, setError] = useState<string | null>(null);
 
   // Reordering only makes sense while the list is in rank order.
@@ -115,14 +121,20 @@ export default function IssueTable({
               return (
                 <tr
                   key={i.id}
+                  {...rowProps(`/issues/${i.id}`)}
                   draggable={draggable}
                   onDragStart={(e) => {
+                    if (handleDownId.current !== i.id) {
+                      e.preventDefault();
+                      return;
+                    }
                     setDraggingId(i.id);
                     e.dataTransfer.effectAllowed = "move";
                     // Firefox won't start a drag without data set.
                     e.dataTransfer.setData("text/plain", i.id);
                   }}
                   onDragEnd={() => {
+                    handleDownId.current = null;
                     setDraggingId(null);
                     setDropTargetId(null);
                   }}
@@ -136,24 +148,33 @@ export default function IssueTable({
                   onDrop={(e) => {
                     e.preventDefault();
                     const draggedId = draggingId ?? e.dataTransfer.getData("text/plain");
+                    handleDownId.current = null;
                     setDraggingId(null);
                     setDropTargetId(null);
                     if (draggedId) drop(draggedId, i.id);
                   }}
-                  className={`border-b border-[var(--border)] last:border-0 hover:bg-[var(--accent-soft)]/40 ${
+                  className={`cursor-pointer border-b border-[var(--border)] last:border-0 hover:bg-[var(--accent-soft)]/40 ${
                     closed ? "bg-stone-50 text-[var(--muted)] opacity-60" : ""
-                  } ${draggable ? "cursor-grab active:cursor-grabbing" : ""} ${
-                    draggingId === i.id ? "opacity-40" : ""
-                  } ${
+                  } ${draggingId === i.id ? "opacity-40" : ""} ${
                     dropTargetId === i.id
                       ? "outline-2 -outline-offset-2 outline-[var(--accent)] outline-solid"
                       : ""
                   }`}
                 >
                   {draggable && (
-                    <td className={td}>
-                      <div className="flex items-center gap-1 text-xs text-[var(--muted)]">
-                        <span className="select-none" title="Drag the row to reorder">
+                    // The whole left cell is the drag handle; the rest of the row opens the issue.
+                    <td
+                      data-no-row-link
+                      className={`${td} group/handle cursor-grab active:cursor-grabbing`}
+                      title="Drag to reorder"
+                      onPointerDown={() => (handleDownId.current = i.id)}
+                      onPointerUp={() => (handleDownId.current = null)}
+                    >
+                      <div className="flex items-center gap-1 text-xs text-[var(--muted)] select-none">
+                        <span
+                          aria-label="Drag to reorder"
+                          className="rounded px-0.5 group-hover/handle:bg-[var(--accent-soft)] group-hover/handle:text-[var(--accent)]"
+                        >
                           ⠿
                         </span>
                         <span className="w-5">{idx + 1}</span>
