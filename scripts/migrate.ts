@@ -2,6 +2,7 @@
 //
 //   npm run db:migrate                 # against the cluster in DSQL_ENDPOINT / `sst shell`
 //   npm run db:migrate -- --dry-run    # print the rewritten statements, don't connect
+//   npm run db:migrate -- --status     # read-only: list which migrations are applied/pending
 //
 // Production:  npx sst shell --stage production -- npm run db:migrate
 //
@@ -22,6 +23,7 @@ import {
 
 const MIGRATIONS_DIR = path.join(process.cwd(), "drizzle");
 const dryRun = process.argv.includes("--dry-run");
+const statusOnly = process.argv.includes("--status");
 
 async function loadMigrations() {
   const files = await readdir(MIGRATIONS_DIR);
@@ -90,6 +92,16 @@ async function main() {
   const client = new pg.Client(await createDsqlPoolConfig(config));
   await client.connect();
   try {
+    if (statusOnly) {
+      const { rows } = await client.query<{ name: string; completed_at: Date | null }>(
+        "SELECT name, completed_at FROM _migrations",
+      );
+      const done = new Map(rows.map((r) => [r.name, r.completed_at]));
+      for (const m of migrations) {
+        console.log(`${done.get(m.name) ? "applied" : "PENDING"}  ${m.name}`);
+      }
+      return;
+    }
     await client.query(MIGRATIONS_TABLE_DDL);
     const { rows } = await client.query<{
       name: string;
