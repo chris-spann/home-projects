@@ -5,15 +5,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateIssueAction } from "@/app/actions/issues";
 import { useRowLink } from "@/components/useRowLink";
+import PriorityIcon from "@/components/PriorityIcon";
 import { PRIORITIES, issueKey, type IssueStatus, type IssueWithMeta } from "@/lib/types";
-import {
-  BLOCKED_BADGE,
-  ON_HOLD_BADGE,
-  PRIORITY_COLOR,
-  PRIORITY_GLYPH,
-  TYPE_GLYPH,
-  formatCents,
-} from "@/lib/ui";
+import { BLOCKED_BADGE, ON_HOLD_BADGE, PRIORITY_COLOR, TYPE_GLYPH, formatCents } from "@/lib/ui";
 import {
   expandableIds,
   isClosed,
@@ -484,8 +478,8 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
               <td
                 className={`hidden px-1.5 py-2 align-middle whitespace-nowrap md:table-cell ${PRIORITY_COLOR[issue.priority]}`}
               >
-                <span aria-hidden="true" className="mr-1 text-[10px]">
-                  {PRIORITY_GLYPH[issue.priority]}
+                <span className="mr-1.5 inline-flex align-middle">
+                  <PriorityIcon priority={issue.priority} />
                 </span>
                 {PRIORITY_LABEL[issue.priority]}
               </td>

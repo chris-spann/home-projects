@@ -1,3 +1,4 @@
+import PriorityIcon from "@/components/PriorityIcon";
 // Small presentational pieces shared by the list and detail views. No hooks, so they render
 // in both server and client components.
 import Link from "next/link";
@@ -10,14 +11,7 @@ import {
   type IssueType,
   type Priority,
 } from "@/lib/types";
-import {
-  BLOCKED_BADGE,
-  ON_HOLD_BADGE,
-  PRIORITY_COLOR,
-  PRIORITY_GLYPH,
-  STATUS_COLOR,
-  TYPE_GLYPH,
-} from "@/lib/ui";
+import { BLOCKED_BADGE, ON_HOLD_BADGE, STATUS_COLOR, TYPE_GLYPH } from "@/lib/ui";
 
 const label = (list: { value: string; label: string }[], v: string) =>
   list.find((x) => x.value === v)?.label ?? v;
@@ -40,12 +34,8 @@ export function TypeGlyph({ type }: { type: IssueType }) {
 
 export function PriorityGlyph({ priority }: { priority: Priority }) {
   return (
-    <span
-      className={`text-xs select-none ${PRIORITY_COLOR[priority]}`}
-      title={`${priorityLabel(priority)} priority`}
-      aria-label={`${priorityLabel(priority)} priority`}
-    >
-      {PRIORITY_GLYPH[priority]}
+    <span className="inline-flex align-middle select-none">
+      <PriorityIcon priority={priority} />
     </span>
   );
 }

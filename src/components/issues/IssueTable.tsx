@@ -157,12 +157,9 @@ export default function IssueTable({
           <thead>
             <tr className="border-b border-[var(--border)] text-left text-xs tracking-wide text-[var(--muted)] uppercase">
               {draggable && <th className={`w-12 ${th}`}>Rank</th>}
-              <th className={`w-20 ${th}`}>Key</th>
               <th className={th}>Title</th>
               <th className={th}>Status</th>
-              <th className={`w-8 ${th}`} title="Priority">
-                Pri
-              </th>
+              <th className={th}>Priority</th>
               <th className={th}>Room</th>
               <th className={th}>Assignee</th>
               <th className={th}>Due</th>
@@ -237,9 +234,6 @@ export default function IssueTable({
                       </div>
                     </td>
                   )}
-                  <td className={td}>
-                    <IssueKey type={i.type} issueKeyNum={i.key} />
-                  </td>
                   <td className={td}>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <Link
