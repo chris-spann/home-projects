@@ -12,7 +12,7 @@ import {
 } from "@/lib/issues-view/links";
 import { StatusBadge, TypeGlyph } from "./bits";
 
-/** Choose a direction, search for an issue, click it to link. Server errors (cycles) show inline. */
+/** Choose a direction, search for a task, click it to link. Server errors (cycles) show inline. */
 export default function AddLinkPicker({
   issueId,
   candidates,
@@ -70,7 +70,7 @@ export default function AddLinkPicker({
             setError(null);
           }}
           placeholder="Search by title…"
-          aria-label="Find an issue to link"
+          aria-label="Find a task to link"
           disabled={pending}
           className="min-w-48 flex-1 text-sm"
         />
@@ -78,7 +78,7 @@ export default function AddLinkPicker({
       {q.trim() && (
         <ul className="mt-2 max-h-64 overflow-y-auto">
           {results.length === 0 ? (
-            <li className="py-1.5 text-sm text-[var(--muted)]">No matching issues.</li>
+            <li className="py-1.5 text-sm text-[var(--muted)]">No matching tasks.</li>
           ) : (
             results.map((r) => (
               <li key={r.id}>

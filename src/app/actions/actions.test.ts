@@ -39,7 +39,7 @@ async function issue(title: string) {
 }
 
 describe("issue actions", () => {
-  it("creates an issue and revalidates", async () => {
+  it("creates a task and revalidates", async () => {
     const r = await createIssueAction({ type: "task", title: "Paint" });
     expect(r).toMatchObject({ ok: true, data: { title: "Paint", key: 1 } });
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
@@ -70,7 +70,7 @@ describe("issue actions", () => {
     });
     expect(await deleteIssueAction("6b0a2b4e-0000-4000-8000-000000000000")).toEqual({
       ok: false,
-      error: "Issue not found",
+      error: "Task not found",
     });
   });
 

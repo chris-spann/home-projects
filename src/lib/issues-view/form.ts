@@ -14,12 +14,12 @@ export function allowedParentType(type: IssueType): IssueType | null {
   return type === "task" ? "epic" : type === "subtask" ? "task" : null;
 }
 
-/** The type a "+ Add" under an issue of this type should create. */
+/** The type a "+ Add" under a task of this type should create. */
 export function childTypeFor(type: IssueType): IssueType | null {
   return type === "epic" ? "task" : type === "task" ? "subtask" : null;
 }
 
-/** Issues that may be the parent of an issue of `type` (never itself). */
+/** Issues that may be the parent of a task of `type` (never itself). */
 export function parentCandidates<T extends Pick<Issue, "id" | "type">>(
   issues: T[],
   type: IssueType,

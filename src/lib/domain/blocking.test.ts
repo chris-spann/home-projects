@@ -18,7 +18,7 @@ describe("isOpen / isClosed", () => {
 });
 
 describe("deriveBlocking", () => {
-  it("marks an issue blocked while any blocker is open", () => {
+  it("marks a task blocked while any blocker is open", () => {
     const state = deriveBlocking(
       [issue("a"), issue("b", "done"), issue("c")],
       [link("a", "c"), link("b", "c")],

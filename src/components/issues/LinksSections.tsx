@@ -45,7 +45,7 @@ function LinkedList({
   );
 }
 
-/** The dependency map, filtered to this issue's project when it has one. */
+/** The dependency map, filtered to this task's project when it has one. */
 export function dependencyMapHref(detail: Pick<IssueDetail, "issue" | "ancestors">): string {
   const root = detail.issue.type === "epic" ? detail.issue : detail.ancestors[0];
   return root?.type === "epic" ? `/graph?project=${root.id}` : "/graph";
@@ -119,7 +119,7 @@ export function RelatedSection({ detail, today }: { detail: IssueDetail; today: 
         items={detail.related}
         dir="relates"
         today={today}
-        empty="No related issues. Use “Relates to” in Dependencies to add one."
+        empty="No related tasks. Use “Relates to” in Dependencies to add one."
       />
     </Card>
   );

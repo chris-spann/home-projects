@@ -121,7 +121,7 @@ export default function IssueFilters({
             value={q}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search…"
-            aria-label="Search issues"
+            aria-label="Search tasks"
             className="h-9 w-full !pl-9 text-sm"
           />
         </form>

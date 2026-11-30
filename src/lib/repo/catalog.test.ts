@@ -181,7 +181,7 @@ describe("quotes", () => {
     const ghost = "6b0a2b4e-0000-4000-8000-000000000000";
     await expect(
       addQuote({ issueId: ghost, vendorId: v.id, amountCents: 1 }, actor),
-    ).rejects.toThrow(/Issue not found/);
+    ).rejects.toThrow(/Task not found/);
     await expect(
       addQuote({ issueId: issue.id, vendorId: ghost, amountCents: 1 }, actor),
     ).rejects.toThrow(/Vendor not found/);

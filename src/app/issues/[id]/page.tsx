@@ -71,7 +71,7 @@ export default async function IssueDetailPage({
   const byId = new Map(issues.map((i) => [i.id, i]));
   const blockers = issue.openBlockerIds.map((b) => ({
     id: b,
-    title: byId.get(b)?.title ?? "another issue",
+    title: byId.get(b)?.title ?? "another task",
   }));
   const names: NameLookup = Object.fromEntries([
     ...users.map((u) => [u.id, u.name]),

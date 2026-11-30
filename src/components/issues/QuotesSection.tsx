@@ -140,7 +140,7 @@ export default function QuotesSection({
         </div>
       )}
       <p className="mt-2 text-xs text-[var(--muted)]">
-        Accepting a quote sets this issue&apos;s contractor (and its estimate, if empty).
+        Accepting a quote sets this task&apos;s contractor (and its estimate, if empty).
       </p>
       {error && <p className="mt-2 text-sm text-[var(--danger)]">{error}</p>}
       <AddQuoteForm issueId={issueId} vendors={vendors} />

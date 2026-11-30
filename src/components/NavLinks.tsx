@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 // Day-to-day destinations only. The dependency map lives on Projects (and each issue's
 // Dependencies section); Rooms and account settings live under the user menu.
 const HEADER_NAV = [
-  { href: "/", label: "Issues" },
+  { href: "/", label: "Tasks" },
   { href: "/projects", label: "Projects" },
   { href: "/vendors", label: "Contractors" },
 ];
@@ -42,7 +42,7 @@ const icon = "h-5 w-5";
 const TABS = [
   {
     href: "/",
-    label: "Issues",
+    label: "Tasks",
     icon: (
       <svg
         className={icon}
@@ -112,7 +112,7 @@ const TABS = [
   },
 ];
 
-/** Fixed bottom tab bar (phones), with a raised "+" for adding an issue. */
+/** Fixed bottom tab bar (phones), with a raised "+" for adding a task. */
 export function BottomNav() {
   const pathname = usePathname();
   return (
@@ -127,7 +127,7 @@ export function BottomNav() {
               <li key={t.href} className="flex justify-center">
                 <Link
                   href={t.href}
-                  aria-label="New issue"
+                  aria-label="New task"
                   className="-mt-5 mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent)] text-2xl leading-none text-white shadow-lg ring-4 ring-[var(--bg)] active:scale-95"
                 >
                   +

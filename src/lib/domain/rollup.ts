@@ -1,4 +1,4 @@
-// Cost rollups: an issue's own cost plus all of its descendants' costs.
+// Cost rollups: a task's own cost plus all of its descendants' costs.
 import type { CostRollup } from "@/lib/types";
 
 type CostLike = {

@@ -57,7 +57,7 @@ describe("notes", () => {
 });
 
 describe("progress", () => {
-  it("starts an issue when the slider moves and fills on done", async () => {
+  it("starts a task when the slider moves and fills on done", async () => {
     const issue = await createIssue({ type: "task", title: "Paint" }, me);
     let next = await updateIssue(issue.id, { progress: 40 }, me);
     expect(next).toMatchObject({ progress: 40, status: "in_progress" });

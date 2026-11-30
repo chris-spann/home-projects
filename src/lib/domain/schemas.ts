@@ -23,7 +23,7 @@ const wholeNumber = (label: string, min: number, max: number) =>
     .max(max, `${label} is too large`);
 const cents = (label: string) => wholeNumber(label, 0, MAX_INT).nullable().optional();
 
-export const issueTypeSchema = z.enum(["epic", "task", "subtask"], { error: "Unknown issue type" });
+export const issueTypeSchema = z.enum(["epic", "task", "subtask"], { error: "Unknown kind" });
 export const issueStatusSchema = z.enum(["backlog", "todo", "in_progress", "done", "wont_do"], {
   error: "Unknown status",
 });

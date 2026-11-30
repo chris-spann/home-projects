@@ -22,10 +22,10 @@ import { BlockedBadge, OnHoldBadge, PriorityGlyph, ProgressBar, TypeGlyph } from
 import ColumnsMenu from "./ColumnsMenu";
 import IssueStatusSelect from "./IssueStatusSelect";
 
-/** A list row plus the bits of other issues it displays. Built by the page. */
+/** A list row plus the bits of other tasks it displays. Built by the page. */
 export interface IssueRow {
   issue: IssueWithMeta;
-  /** Titles of the open issues blocking this one. */
+  /** Titles of the open tasks blocking this one. */
   blockers: string[];
   parent: { id: string; title: string; type: IssueWithMeta["type"] } | null;
 }
@@ -113,7 +113,7 @@ export default function IssueTable({
           (hint ?? "Nothing matches these filters.")
         ) : (
           <>
-            No issues yet.{" "}
+            No tasks yet.{" "}
             <Link href="/issues/new" className="text-[var(--accent)] underline">
               Add your first one
             </Link>

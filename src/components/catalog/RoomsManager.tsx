@@ -51,7 +51,7 @@ export default function RoomsManager({ initialRooms }: { initialRooms: RoomRow[]
   async function handleDelete(room: RoomRow) {
     const note =
       room.openIssues > 0
-        ? ` Its ${room.openIssues} open issue${room.openIssues === 1 ? "" : "s"} will no longer have a room.`
+        ? ` Its ${room.openIssues} open task${room.openIssues === 1 ? "" : "s"} will no longer have a room.`
         : "";
     if (!(await confirm(`Delete ${room.name}?${note}`))) return false;
     const res = await deleteRoomAction(room.id);

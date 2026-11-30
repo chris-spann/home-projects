@@ -21,7 +21,7 @@ export default function IssueHeader({
 }: {
   /** Root project down to the direct parent. */
   ancestors: Ref[];
-  /** Open issues blocking this one. */
+  /** Open tasks blocking this one. */
   blockers: Ref[];
   mapHref: string;
 }) {
@@ -38,7 +38,7 @@ export default function IssueHeader({
           href={issue.type === "epic" ? "/projects" : "/"}
           className="hover:text-[var(--accent)]"
         >
-          {issue.type === "epic" ? "Projects" : "Issues"}
+          {issue.type === "epic" ? "Projects" : "Tasks"}
         </Link>
         {ancestors.map((a) => (
           <span key={a.id} className="flex min-w-0 items-center gap-1.5">

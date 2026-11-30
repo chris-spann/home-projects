@@ -51,7 +51,7 @@ export function computeProgress(issues: ProgressIssue[]): Map<string, ProgressIn
 
 /**
  * Apply a patch's status/progress and keep the two consistent without fighting the user:
- *  - marking an issue done fills the bar to 100%;
+ *  - marking a task done fills the bar to 100%;
  *  - moving the slider off 0 on a backlog/to-do issue starts it (In Progress);
  *  - dragging a done issue's slider below 100 reopens it (In Progress);
  *  - reopening a done issue whose bar was full drops it back so it doesn't read as finished.

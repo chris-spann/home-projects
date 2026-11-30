@@ -26,9 +26,9 @@ export function validateParent(
   if (parentId === null) {
     return child.type === "subtask" ? "A subtask needs a parent task" : null;
   }
-  if (parentId === child.id) return "An issue can't be its own parent";
+  if (parentId === child.id) return "A task can't be its own parent";
   const parent = byId.get(parentId);
-  if (!parent) return "Parent issue not found";
+  if (!parent) return "Parent not found";
   const allowed = ALLOWED_PARENT[child.type];
   if (allowed === null) return "A project can't have a parent";
   if (parent.type !== allowed) {
@@ -37,7 +37,7 @@ export function validateParent(
   // Walk up from the parent; reaching the child means the move would create a loop.
   const seen = new Set<string>();
   for (let n: Node | undefined = parent; n; n = n.parentId ? byId.get(n.parentId) : undefined) {
-    if (n.id === child.id) return "That would make an issue its own ancestor";
+    if (n.id === child.id) return "That would make a task its own ancestor";
     if (seen.has(n.id)) break; // pre-existing corrupt loop; don't spin
     seen.add(n.id);
   }

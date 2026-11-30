@@ -18,7 +18,7 @@ export default function VendorDetailActions({ vendor }: { vendor: Vendor }) {
   async function handleDelete() {
     if (
       !(await confirm(
-        `Delete ${vendor.name}? Their quotes will be deleted and they'll be unassigned from any issues. This can't be undone.`,
+        `Delete ${vendor.name}? Their quotes will be deleted and they'll be unassigned from any tasks. This can't be undone.`,
       ))
     )
       return;

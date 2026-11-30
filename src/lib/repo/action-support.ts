@@ -27,13 +27,13 @@ function zodMessage(err: ZodError): string {
 
 /**
  * "That would create a loop: “Paint” → “Drywall” → “Paint”" — titles, never internal keys
- * (issues that vanished are shown as "another issue").
+ * (issues that vanished are shown as "another task").
  */
 export async function describeCycle(err: CycleError): Promise<string> {
   const titles = await getIssueTitles(err.path);
   const label = (id: string) => {
     const title = titles.get(id);
-    return title === undefined ? "another issue" : `“${title}”`;
+    return title === undefined ? "another task" : `“${title}”`;
   };
   if (err.path.length === 2 && err.path[0] === err.path[1]) {
     return `${label(err.path[0])} can't block itself`;

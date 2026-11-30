@@ -63,7 +63,7 @@ export function buildGraph<T extends Issue>(
 ): BuiltGraph<T> {
   const { showCompleted = false, showUnlinked = false, epicId = null } = options;
   // Blocked-ness is a property of the whole data set, not of what's currently visible:
-  // an issue blocked by something in another project is still blocked.
+  // a task blocked by something in another project is still blocked.
   const blocked = blockedIds(issues, links);
   const scope = epicId ? descendantIds(issues, epicId) : null;
 

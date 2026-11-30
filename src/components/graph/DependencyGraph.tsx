@@ -263,7 +263,7 @@ function GraphCanvas({
 
   const onNodeClick = useCallback<NodeMouseHandler<IssueFlowNode>>(
     (event, node) => {
-      // Clicking a handle is the start of a connection, not "open this issue".
+      // Clicking a handle is the start of a connection, not "open this task".
       if ((event.target as HTMLElement).closest(".react-flow__handle")) return;
       router.push(`/issues/${node.id}`);
     },
@@ -425,7 +425,7 @@ function GraphCanvas({
 }
 
 function keyOf(issue: IssueWithMeta | undefined) {
-  return issue ? `“${issue.title}”` : "another issue";
+  return issue ? `“${issue.title}”` : "another task";
 }
 
 function Legend() {

@@ -3,7 +3,7 @@ import type { Issue, IssueLink } from "@/lib/types";
 import { durationDays, isOpen } from "./state";
 
 export interface CriticalPath {
-  /** Issue ids from first (no open blockers) to last. Empty if there are no open issues. */
+  /** Issue ids from first (no open blockers) to last. Empty if there are no open tasks. */
   ids: string[];
   /** Link ids between consecutive path nodes. */
   linkIds: string[];
@@ -17,7 +17,7 @@ export interface CriticalPath {
 }
 
 /**
- * Topological sort (Kahn) over open issues and the "blocks" links between them, then the
+ * Topological sort (Kahn) over open tasks and the "blocks" links between them, then the
  * longest weighted path. Closed issues no longer block anything, so they and their edges are
  * ignored. Epics are ignored too: they're containers, not work. Ties go to the issue that comes
  * first in `issues`, so results are stable.

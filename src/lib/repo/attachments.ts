@@ -30,7 +30,7 @@ export async function addAttachment(
     const [issue] = isUuid(input.issueId)
       ? await tx.select({ id: t.issues.id }).from(t.issues).where(eq(t.issues.id, input.issueId))
       : [];
-    if (!issue) throw new ValidationError("Issue not found");
+    if (!issue) throw new ValidationError("Task not found");
     const row = {
       id: crypto.randomUUID(),
       issueId: input.issueId,

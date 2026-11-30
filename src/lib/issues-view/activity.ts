@@ -107,13 +107,13 @@ export function formatActivity(entry: ActivityEntry, names: NameLookup = {}): st
   const body = (() => {
     switch (action) {
       case "created":
-        return "created this issue";
+        return "created this task";
       case "deleted":
-        return newText || oldText ? `deleted ${newText ?? oldText}` : "deleted this issue";
+        return newText || oldText ? `deleted ${newText ?? oldText}` : "deleted this task";
       case "updated":
-        if (!field) return "updated this issue";
+        if (!field) return "updated this task";
         if (field === "description") return "updated the description";
-        if (field === "rank") return "reordered this issue";
+        if (field === "rank") return "reordered this task";
         if (field === "onHold") return newText === "on" ? "put this on hold" : "took this off hold";
         return changeSentence(fieldLabel(field), oldText, newText);
       case "link_added":

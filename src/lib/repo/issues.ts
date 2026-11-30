@@ -163,7 +163,7 @@ function cleanIssue(draft: Issue, snap: Snapshot): Issue {
   }
   i.title = title;
   i.description = cleanText(i.description);
-  if (!TYPES.has(i.type)) throw new ValidationError(`Unknown issue type "${i.type}"`);
+  if (!TYPES.has(i.type)) throw new ValidationError(`Unknown kind "${i.type}"`);
   if (!STATUSES.has(i.status)) throw new ValidationError(`Unknown status "${i.status}"`);
   if (!PRIORITY_SET.has(i.priority)) throw new ValidationError(`Unknown priority "${i.priority}"`);
 
@@ -284,7 +284,7 @@ export async function updateIssue(id: string, patch: IssuePatch, actorId: string
   return inTransaction(async (tx) => {
     const snap = await loadSnapshot(tx);
     const before = isUuid(id) ? snap.issuesById.get(id) : undefined;
-    if (!before) throw new NotFoundError("Issue not found");
+    if (!before) throw new NotFoundError("Task not found");
 
     // Apply only known, user-editable fields; undefined means "leave as is".
     const draft: Issue = { ...before };
@@ -331,7 +331,7 @@ export async function updateIssue(id: string, patch: IssuePatch, actorId: string
   });
 }
 
-/** True if another open issue already exists in this issue's recurrence series. */
+/** True if another open issue already exists in this task's recurrence series. */
 function hasOpenSibling(snap: Snapshot, issue: Issue): boolean {
   const series = issue.recurrenceSeriesId ?? issue.id;
   return snap.issues.some(
@@ -366,7 +366,7 @@ export async function deleteIssue(
   return inTransaction(async (tx) => {
     const snap = await loadSnapshot(tx);
     const root = isUuid(id) ? snap.issuesById.get(id) : undefined;
-    if (!root) throw new NotFoundError("Issue not found");
+    if (!root) throw new NotFoundError("Task not found");
 
     const ids = [id, ...descendantIdsOf(id, snap.issues)];
     const doomed = new Set(ids);
@@ -398,7 +398,7 @@ export async function deleteIssue(
         actorId,
         action: "deleted",
         oldValue: root.title,
-        newValue: ids.length > 1 ? `with ${ids.length - 1} sub-issue(s)` : null,
+        newValue: ids.length > 1 ? `with ${ids.length - 1} item(s) inside it` : null,
       },
     ];
     for (const l of touching) {
@@ -437,14 +437,14 @@ export async function moveIssue(
     const snap = await loadSnapshot(tx);
     const find = (x: string) => (isUuid(x) ? snap.issuesById.get(x) : undefined);
     const issue = find(id);
-    if (!issue) throw new NotFoundError("Issue not found");
+    if (!issue) throw new NotFoundError("Task not found");
     if (afterId === id || beforeId === id) {
-      throw new ValidationError("An issue can't be placed next to itself");
+      throw new ValidationError("A task can't be placed next to itself");
     }
     const after = afterId === null ? null : find(afterId);
     const before = beforeId === null ? null : find(beforeId);
     if (after === undefined || before === undefined) {
-      throw new NotFoundError("Neighbouring issue not found");
+      throw new NotFoundError("Neighbouring task not found");
     }
 
     const others = snap.issues.filter((i) => i.id !== id).map((i) => i.rank);

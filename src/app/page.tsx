@@ -30,7 +30,7 @@ export default async function IssuesPage({
     const parent = issue.parentId ? byId.get(issue.parentId) : undefined;
     return {
       issue,
-      blockers: issue.openBlockerIds.map((id) => byId.get(id)?.title ?? "another issue"),
+      blockers: issue.openBlockerIds.map((id) => byId.get(id)?.title ?? "another task"),
       parent: parent ? { id: parent.id, title: parent.title, type: parent.type } : null,
     };
   });
@@ -38,7 +38,7 @@ export default async function IssuesPage({
   return (
     <div>
       <div className="mb-4 flex items-baseline gap-3">
-        <h1 className="text-xl font-semibold">Issues</h1>
+        <h1 className="text-xl font-semibold">Tasks</h1>
         <span className="eyebrow">
           {rows.length} shown · {issues.length} total
         </span>
@@ -52,7 +52,7 @@ export default async function IssuesPage({
         today={todayISO()}
         filtered={issues.length > 0}
         hint={
-          hasActiveFilters(params) ? undefined : "Nothing open right now — done issues are hidden."
+          hasActiveFilters(params) ? undefined : "Nothing open right now — done tasks are hidden."
         }
       />
     </div>

@@ -73,7 +73,7 @@ describe("createIssue", () => {
     await expect(make({ type: "subtask", title: "x" })).rejects.toThrow(/needs a parent/);
     await expect(
       make({ title: "x", parentId: "6b0a2b4e-0000-4000-8000-000000000000" }),
-    ).rejects.toThrow(/Parent issue not found/);
+    ).rejects.toThrow(/Parent not found/);
   });
 
   it("validates references and fields", async () => {
@@ -333,7 +333,7 @@ describe("recurrence", () => {
 });
 
 describe("moveIssue", () => {
-  it("places an issue between neighbours, at the start, or at the end", async () => {
+  it("places a task between neighbours, at the start, or at the end", async () => {
     const a = await make({ title: "A" });
     const b = await make({ title: "B" });
     const c = await make({ title: "C" });
@@ -422,7 +422,7 @@ describe("links", () => {
 });
 
 describe("getIssueDetail", () => {
-  it("returns everything about an issue", async () => {
+  it("returns everything about a task", async () => {
     const vendor = await createVendor({
       name: "Drywall Pros",
       trade: "Drywall",

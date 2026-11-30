@@ -82,7 +82,7 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
 
         <div className="grid grid-cols-2 content-start gap-4 md:col-span-2">
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
-            <div className="eyebrow">Open issues</div>
+            <div className="eyebrow">Open tasks</div>
             <div className="mt-1 text-2xl font-semibold tracking-tight">{stats.openIssues}</div>
           </div>
           <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
@@ -103,14 +103,14 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
         />
         {quotes.length === 0 ? (
           <p className="px-4 py-4 text-sm text-[var(--muted)]">
-            No quotes yet. Add one from an issue&apos;s page.
+            No quotes yet. Add one from a task&apos;s page.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[var(--border)] text-left text-xs tracking-wide text-[var(--muted)] uppercase">
-                  <th className="px-3 py-2">Issue</th>
+                  <th className="px-3 py-2">Task</th>
                   <th className="px-1.5 py-2 text-right">Amount</th>
                   <th className="px-1.5 py-2">Status</th>
                   <th className="px-1.5 py-2">Notes</th>
@@ -132,7 +132,7 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
                               <span className="font-medium">{issue.title}</span>
                             </>
                           ) : (
-                            <span className="text-[var(--muted)]">View issue</span>
+                            <span className="text-[var(--muted)]">View task</span>
                           )}
                         </Link>
                       </td>
@@ -164,13 +164,13 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
       <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
         <SectionHeader
           color={SECTION_COLORS[1]}
-          title="Linked issues"
+          title="Linked tasks"
           count={issues.length}
           countLabel={`${issues.length} linked issue${issues.length === 1 ? "" : "s"}`}
         />
         {issues.length === 0 ? (
           <p className="px-4 py-4 text-sm text-[var(--muted)]">
-            Not assigned to anything yet. Set the contractor on an issue, or accept one of their
+            Not assigned to anything yet. Set the contractor on a task, or accept one of their
             quotes.
           </p>
         ) : (

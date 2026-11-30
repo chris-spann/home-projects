@@ -23,15 +23,15 @@ describe("formatActivity", () => {
   });
 
   it("created", () => {
-    expect(formatActivity(entry({ action: "created" }))).toBe("Dev created this issue");
+    expect(formatActivity(entry({ action: "created" }))).toBe("Dev created this task");
   });
 
   it("falls back to the lookup, then 'Someone', for the actor", () => {
     expect(formatActivity(entry({ action: "created", actorName: null }), { u1: "Sam" })).toBe(
-      "Sam created this issue",
+      "Sam created this task",
     );
     expect(formatActivity(entry({ action: "created", actorName: null, actorId: null }))).toBe(
-      "Someone created this issue",
+      "Someone created this task",
     );
   });
 
@@ -75,7 +75,7 @@ describe("formatActivity", () => {
     expect(formatActivity(entry({ field: "onHold", oldValue: "true", newValue: "false" }))).toBe(
       "Dev took this off hold",
     );
-    expect(formatActivity(entry({ field: "rank" }))).toBe("Dev reordered this issue");
+    expect(formatActivity(entry({ field: "rank" }))).toBe("Dev reordered this task");
   });
 
   it("links, attachments and quotes", () => {

@@ -4,7 +4,7 @@ import { isClosed } from "./tree";
 
 export interface RoomStats {
   openIssues: number;
-  /** Sum of the open issues' own estimates (not rollups, so nothing is counted twice). */
+  /** Sum of the open tasks' own estimates (not rollups, so nothing is counted twice). */
   estCents: number;
 }
 

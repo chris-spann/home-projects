@@ -1,10 +1,10 @@
-// Derived "blocked" state. Blocked is never stored: an issue is blocked while any issue
+// Derived "blocked" state. Blocked is never stored: a task is blocked while any issue
 // that "blocks" it is still open (status not in CLOSED_STATUSES).
 import { CLOSED_STATUSES, type IssueStatus, type LinkType } from "@/lib/types";
 
 export interface BlockingState {
   blocked: boolean;
-  /** Ids of open issues blocking this one. */
+  /** Ids of open tasks blocking this one. */
   openBlockerIds: string[];
   /** Ids of issues this one blocks (any status). */
   blockingIds: string[];

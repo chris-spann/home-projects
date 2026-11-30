@@ -21,16 +21,16 @@ export async function addLink(
     return await inTransaction(async (tx) => {
       const snap = await loadSnapshot(tx);
       for (const x of [sourceId, targetId]) {
-        if (!isUuid(x) || !snap.issuesById.has(x)) throw new NotFoundError("Issue not found");
+        if (!isUuid(x) || !snap.issuesById.has(x)) throw new NotFoundError("Task not found");
       }
       const check = checkNewLink(snap.links, sourceId, targetId, type);
       if (!check.ok) {
         if (check.reason === "self") {
           if (type === "blocks") throw new CycleError([sourceId, sourceId]);
-          throw new ValidationError("An issue can't be linked to itself");
+          throw new ValidationError("A task can't be linked to itself");
         }
         if (check.reason === "duplicate")
-          throw new ValidationError("Those issues are already linked");
+          throw new ValidationError("Those tasks are already linked");
         throw new CycleError(check.path);
       }
 
@@ -57,7 +57,7 @@ export async function addLink(
   } catch (err) {
     // Lost a race with an identical concurrent insert.
     if (isUniqueViolation(err, "issue_links_unique_idx")) {
-      throw new ValidationError("Those issues are already linked");
+      throw new ValidationError("Those tasks are already linked");
     }
     throw err;
   }

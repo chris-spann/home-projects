@@ -116,9 +116,9 @@ export interface CostRollup {
 
 /** An issue as shown in lists/graphs: the row plus derived state. */
 export interface IssueWithMeta extends Issue {
-  /** Derived: true if any "blocks" source of this issue is not in CLOSED_STATUSES. */
+  /** Derived: true if any "blocks" source of this task is not in CLOSED_STATUSES. */
   blocked: boolean;
-  /** Ids of open issues blocking this one. */
+  /** Ids of open tasks blocking this one. */
   openBlockerIds: string[];
   /** Ids of issues this one blocks (any status). */
   blockingIds: string[];
@@ -196,10 +196,10 @@ export interface IssueDetail {
   /** Ancestors from root epic down to the direct parent. */
   ancestors: IssueWithMeta[];
   children: IssueWithMeta[];
-  blockedBy: IssueWithMeta[]; // sources of "blocks" links into this issue
-  blocks: IssueWithMeta[]; // targets of "blocks" links out of this issue
+  blockedBy: IssueWithMeta[]; // sources of "blocks" links into this task
+  blocks: IssueWithMeta[]; // targets of "blocks" links out of this task
   related: IssueWithMeta[];
-  /** Raw links touching this issue, so the UI can remove them by id. */
+  /** Raw links touching this task, so the UI can remove them by id. */
   links: IssueLink[];
   quotes: Quote[];
   attachments: Attachment[];
@@ -220,7 +220,7 @@ export interface IssueFilter {
   search?: string;
 }
 
-/** Fields a user can set when creating an issue. Server owns id/key/rank/timestamps. */
+/** Fields a user can set when creating a task. Server owns id/key/rank/timestamps. */
 export type IssueInput = {
   type: IssueType;
   title: string;

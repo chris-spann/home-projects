@@ -49,13 +49,13 @@ export async function listNotesFor(
 
 export async function addNote(issueId: string, body: string, authorId: string): Promise<Note> {
   const db = await getRepoDb();
-  if (!isUuid(issueId)) throw new NotFoundError("Issue not found");
+  if (!isUuid(issueId)) throw new NotFoundError("Task not found");
   const exists = await db
     .select({ id: t.issues.id })
     .from(t.issues)
     .where(eq(t.issues.id, issueId))
     .limit(1);
-  if (exists.length === 0) throw new NotFoundError("Issue not found");
+  if (exists.length === 0) throw new NotFoundError("Task not found");
   const [row] = await db
     .insert(t.notes)
     .values({ issueId, authorId, body: cleanBody(body) })

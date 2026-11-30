@@ -43,7 +43,7 @@ export default function VendorsManager({ initialVendors }: { initialVendors: Ven
   async function handleDelete(v: VendorRow) {
     const extra =
       v.openIssues > 0
-        ? ` They'll be unassigned from ${v.openIssues} open issue${v.openIssues === 1 ? "" : "s"}, and their quotes deleted.`
+        ? ` They'll be unassigned from ${v.openIssues} open task${v.openIssues === 1 ? "" : "s"}, and their quotes deleted.`
         : " Their quotes will be deleted too.";
     if (!(await confirm(`Delete ${v.name}?${extra} This can't be undone.`))) return;
     setError(null);
@@ -79,7 +79,7 @@ export default function VendorsManager({ initialVendors }: { initialVendors: Ven
                 <th className="px-1.5 py-2">Trade</th>
                 <th className="px-1.5 py-2">Phone</th>
                 <th className="px-1.5 py-2">Email</th>
-                <th className="px-1.5 py-2 text-right">Open issues</th>
+                <th className="px-1.5 py-2 text-right">Open tasks</th>
                 <th className="px-1.5 py-2 text-right">Accepted quotes</th>
                 <th className="w-20 px-1.5 py-2"></th>
               </tr>

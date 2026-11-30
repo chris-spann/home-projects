@@ -1,4 +1,4 @@
-// Recurring maintenance: when an issue with recurrenceDays is completed, the next instance is
+// Recurring maintenance: when a task with recurrenceDays is completed, the next instance is
 // created as a fresh "todo" issue in the same series.
 import type { Issue } from "@/lib/types";
 

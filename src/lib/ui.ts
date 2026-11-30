@@ -18,7 +18,7 @@ export const STATUS_SOFT: Record<IssueStatus, string> = {
   wont_do: "bg-stone-100 text-stone-500 ring-stone-200",
 };
 
-/** Solid fills for the prominent status button at the top of an issue. */
+/** Solid fills for the prominent status button at the top of a task. */
 export const STATUS_SOLID: Record<IssueStatus, string> = {
   backlog: "bg-stone-500 text-white ring-stone-600",
   todo: "bg-sky-600 text-white ring-sky-700",

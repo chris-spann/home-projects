@@ -41,7 +41,7 @@ export default async function NewIssuePage({
         </nav>
       )}
       <h1 className="mb-6 text-xl font-semibold">
-        New {type ? typeLabel(type).toLowerCase() : "issue"}
+        New {type ? typeLabel(type).toLowerCase() : "task"}
       </h1>
       <IssueForm
         defaults={{ type, parentId: parent?.id }}

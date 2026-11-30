@@ -455,7 +455,7 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
                   {issue.blocked && !closed && (
                     <Badge
                       className={BLOCKED_BADGE}
-                      title={`Waiting on ${blockers} open issue${blockers === 1 ? "" : "s"}`}
+                      title={`Waiting on ${blockers} open task${blockers === 1 ? "" : "s"}`}
                     >
                       Blocked
                     </Badge>
