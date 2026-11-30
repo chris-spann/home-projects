@@ -1,0 +1,11 @@
+{
+  "//": "Typechecks sst.config.ts + infra/ against SST's generated globals ($config, sst, aws, $app). Needs `npx sst install` once to create .sst/platform. Run: npm run typecheck:infra",
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "plugins": []
+  },
+  "include": ["../sst.config.ts", "./**/*.ts"],
+  "exclude": []
+}

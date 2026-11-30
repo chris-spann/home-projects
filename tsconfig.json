@@ -17,5 +17,5 @@
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["**/*.ts", "**/*.tsx", ".next/types/**/*.ts", "next-env.d.ts"],
-  "exclude": ["node_modules", ".sst", ".claude"]
+  "exclude": ["node_modules", ".sst", ".claude", "sst.config.ts", "infra"]
 }
