@@ -167,7 +167,7 @@ export default function IssueTable({
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <Link
                         href={`/issues/${i.id}`}
-                        className="font-medium hover:text-[var(--accent)]"
+                        className="font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline"
                       >
                         {i.title}
                       </Link>

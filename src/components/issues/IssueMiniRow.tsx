@@ -27,7 +27,7 @@ export default function IssueMiniRow({
       <IssueKey type={issue.type} issueKeyNum={issue.key} />
       <Link
         href={`/issues/${issue.id}`}
-        className={`min-w-0 flex-1 truncate font-medium hover:text-[var(--accent)] ${closed ? "line-through" : ""}`}
+        className={`min-w-0 flex-1 truncate font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline ${closed ? "line-through" : ""}`}
       >
         {issue.title}
       </Link>

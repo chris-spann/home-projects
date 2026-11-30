@@ -253,8 +253,18 @@ function ProjectSection({
         }
         title={
           epic ? (
-            <Link href={`/issues/${epic.id}`} className="hover:text-[var(--accent)]">
+            <Link
+              href={`/issues/${epic.id}`}
+              className="group inline-flex items-center gap-1.5 underline-offset-4 hover:text-[var(--accent)] hover:underline"
+              title="Open project"
+            >
               {epic.title}
+              <span
+                aria-hidden="true"
+                className="text-[var(--muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]"
+              >
+                →
+              </span>
             </Link>
           ) : (
             "No project"
@@ -431,7 +441,7 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
                   </Link>
                   <Link
                     href={`/issues/${issue.id}`}
-                    className={`min-w-0 truncate font-medium hover:text-[var(--accent)] ${
+                    className={`min-w-0 truncate font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline ${
                       status === "wont_do" ? "line-through" : ""
                     }`}
                   >
