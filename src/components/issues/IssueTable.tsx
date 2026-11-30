@@ -1,0 +1,233 @@
+"use client";
+
+import { useOptimistic, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { moveIssueAction } from "@/app/actions/issues";
+import type { IssueWithMeta } from "@/lib/types";
+import { formatCents } from "@/lib/ui";
+import { isClosed } from "@/lib/issues-view/filter";
+import { formatDate, isOverdue } from "@/lib/issues-view/format";
+import type { SortKey } from "@/lib/issues-view/params";
+import { orderRows, planMove } from "@/lib/issues-view/reorder";
+import { BlockedBadge, IssueKey, OnHoldBadge, PriorityGlyph, TypeGlyph } from "./bits";
+import IssueStatusSelect from "./IssueStatusSelect";
+
+/** A list row plus the bits of other issues it displays. Built by the page. */
+export interface IssueRow {
+  issue: IssueWithMeta;
+  blockerKeys: string[];
+  parent: { id: string; title: string; type: IssueWithMeta["type"] } | null;
+}
+
+const th = "px-1.5 py-2";
+const td = "px-1.5 py-2 align-middle";
+
+export default function IssueTable({
+  rows,
+  rankIds,
+  sort,
+  today,
+  filtered,
+  hint,
+}: {
+  rows: IssueRow[];
+  /** Every issue id in rank order — drag neighbours are computed against this, not `rows`. */
+  rankIds: string[];
+  sort: SortKey;
+  today: string;
+  /** True when filters are active (changes the empty-state copy). */
+  filtered: boolean;
+  /** Replaces the default "nothing matches" copy. */
+  hint?: string;
+}) {
+  const router = useRouter();
+  const [order, setOrder] = useOptimistic(rankIds);
+  const [, startTransition] = useTransition();
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  // Reordering only makes sense while the list is in rank order.
+  const draggable = sort === "rank";
+  const shown = draggable
+    ? orderRows(
+        rows.map((r) => ({ ...r, id: r.issue.id })),
+        order,
+      )
+    : rows;
+
+  function drop(draggedId: string, targetId: string) {
+    const plan = planMove(order, draggedId, targetId);
+    if (!plan) return;
+    setError(null);
+    startTransition(async () => {
+      setOrder(plan.order);
+      const res = await moveIssueAction(draggedId, plan.afterId, plan.beforeId);
+      if (!res.ok) setError(res.error);
+      else router.refresh();
+    });
+  }
+
+  if (rows.length === 0) {
+    return (
+      <div className="py-16 text-center text-[var(--muted)]">
+        {filtered ? (
+          (hint ?? "Nothing matches these filters.")
+        ) : (
+          <>
+            No issues yet.{" "}
+            <Link href="/issues/new" className="text-[var(--accent)] underline">
+              Add your first one
+            </Link>
+            .
+          </>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      {error && <p className="mb-2 text-sm text-[var(--danger)]">{error}</p>}
+      <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)]">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-[var(--border)] text-left text-xs tracking-wide text-[var(--muted)] uppercase">
+              {draggable && <th className={`w-12 ${th}`}>Rank</th>}
+              <th className={`w-20 ${th}`}>Key</th>
+              <th className={th}>Title</th>
+              <th className={th}>Status</th>
+              <th className={`w-8 ${th}`} title="Priority">
+                Pri
+              </th>
+              <th className={th}>Room</th>
+              <th className={th}>Assignee</th>
+              <th className={th}>Due</th>
+              <th className={`${th} text-right`}>Est.</th>
+              <th className={`${th} text-right`}>Actual</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map(({ issue: i, blockerKeys, parent }, idx) => {
+              const closed = isClosed(i.status);
+              const overdue = isOverdue(i, today);
+              return (
+                <tr
+                  key={i.id}
+                  draggable={draggable}
+                  onDragStart={(e) => {
+                    setDraggingId(i.id);
+                    e.dataTransfer.effectAllowed = "move";
+                    // Firefox won't start a drag without data set.
+                    e.dataTransfer.setData("text/plain", i.id);
+                  }}
+                  onDragEnd={() => {
+                    setDraggingId(null);
+                    setDropTargetId(null);
+                  }}
+                  onDragOver={(e) => {
+                    if (!draggingId || draggingId === i.id) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    setDropTargetId(i.id);
+                  }}
+                  onDragLeave={() => setDropTargetId((cur) => (cur === i.id ? null : cur))}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const draggedId = draggingId ?? e.dataTransfer.getData("text/plain");
+                    setDraggingId(null);
+                    setDropTargetId(null);
+                    if (draggedId) drop(draggedId, i.id);
+                  }}
+                  className={`border-b border-[var(--border)] last:border-0 hover:bg-[var(--accent-soft)]/40 ${
+                    closed ? "bg-stone-50 text-[var(--muted)] opacity-60" : ""
+                  } ${draggable ? "cursor-grab active:cursor-grabbing" : ""} ${
+                    draggingId === i.id ? "opacity-40" : ""
+                  } ${
+                    dropTargetId === i.id
+                      ? "outline-2 -outline-offset-2 outline-[var(--accent)] outline-solid"
+                      : ""
+                  }`}
+                >
+                  {draggable && (
+                    <td className={td}>
+                      <div className="flex items-center gap-1 text-xs text-[var(--muted)]">
+                        <span className="select-none" title="Drag the row to reorder">
+                          ⠿
+                        </span>
+                        <span className="w-5">{idx + 1}</span>
+                      </div>
+                    </td>
+                  )}
+                  <td className={td}>
+                    <IssueKey type={i.type} issueKeyNum={i.key} />
+                  </td>
+                  <td className={td}>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <Link
+                        href={`/issues/${i.id}`}
+                        className="font-medium hover:text-[var(--accent)]"
+                      >
+                        {i.title}
+                      </Link>
+                      <BlockedBadge blockerKeys={blockerKeys} />
+                      {i.onHold && <OnHoldBadge reason={i.onHoldReason} />}
+                      {i.childCount > 0 && (
+                        <span
+                          className="font-mono text-[11px] text-[var(--muted)]"
+                          title={`${i.doneChildCount} of ${i.childCount} children done`}
+                        >
+                          {i.doneChildCount}/{i.childCount}
+                        </span>
+                      )}
+                    </div>
+                    {parent && (
+                      <Link
+                        href={`/issues/${parent.id}`}
+                        className="mt-0.5 flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--accent)]"
+                      >
+                        <TypeGlyph type={parent.type} />
+                        {parent.title}
+                      </Link>
+                    )}
+                  </td>
+                  <td className={td}>
+                    <IssueStatusSelect
+                      issueId={i.id}
+                      status={i.status}
+                      label={`Status of ${i.title}`}
+                    />
+                  </td>
+                  <td className={td}>
+                    <PriorityGlyph priority={i.priority} />
+                  </td>
+                  <td className={`${td} whitespace-nowrap text-[var(--muted)]`}>
+                    {i.roomName ?? "—"}
+                  </td>
+                  <td className={`${td} whitespace-nowrap text-[var(--muted)]`}>
+                    {i.assigneeName ?? "—"}
+                  </td>
+                  <td
+                    className={`${td} whitespace-nowrap ${
+                      overdue ? "font-medium text-[var(--danger)]" : "text-[var(--muted)]"
+                    }`}
+                    title={overdue ? "Overdue" : undefined}
+                  >
+                    {formatDate(i.dueDate, today)}
+                  </td>
+                  <td className={`${td} text-right whitespace-nowrap`}>
+                    {formatCents(i.estCostCents)}
+                  </td>
+                  <td className={`${td} text-right whitespace-nowrap`}>
+                    {formatCents(i.actualCostCents)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

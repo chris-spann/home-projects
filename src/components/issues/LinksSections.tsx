@@ -1,0 +1,114 @@
+// "Dependencies" (blocked by / blocks) and "Related" sections of the issue detail page.
+import { issueKey, type IssueDetail, type IssueWithMeta } from "@/lib/types";
+import { SECTION_COLORS } from "@/lib/ui";
+import { findLink, type LinkDirection, type PickableIssue } from "@/lib/issues-view/links";
+import { Card, SectionHeader } from "./bits";
+import AddLinkPicker from "./AddLinkPicker";
+import IssueMiniRow from "./IssueMiniRow";
+import RemoveLinkButton from "./RemoveLinkButton";
+
+function LinkedList({
+  detail,
+  items,
+  dir,
+  today,
+  empty,
+}: {
+  detail: IssueDetail;
+  items: IssueWithMeta[];
+  dir: LinkDirection;
+  today: string;
+  empty: string;
+}) {
+  if (items.length === 0) return <p className="py-1 text-sm text-[var(--muted)]">{empty}</p>;
+  return (
+    <ul>
+      {items.map((other) => {
+        const link = findLink(detail.links, detail.issue.id, other.id, dir);
+        return (
+          <IssueMiniRow
+            key={other.id}
+            issue={other}
+            today={today}
+            trailing={
+              link ? (
+                <RemoveLinkButton
+                  linkId={link.id}
+                  label={`Remove link to ${issueKey(other.key)}`}
+                />
+              ) : (
+                <span className="inline-block h-7 w-7" aria-hidden="true" />
+              )
+            }
+          />
+        );
+      })}
+    </ul>
+  );
+}
+
+export function DependenciesSection({
+  detail,
+  candidates,
+  today,
+}: {
+  detail: IssueDetail;
+  candidates: PickableIssue[];
+  today: string;
+}) {
+  const { blockedBy, blocks, related } = detail;
+  const openBlockers = blockedBy.filter(
+    (b) => b.status !== "done" && b.status !== "wont_do",
+  ).length;
+  return (
+    <Card>
+      <SectionHeader
+        title="Dependencies"
+        color={SECTION_COLORS[0]}
+        count={blockedBy.length + blocks.length}
+      />
+      <h3 className="eyebrow mb-1">
+        Blocked by{openBlockers > 0 ? ` · ${openBlockers} open` : ""}
+      </h3>
+      <LinkedList
+        detail={detail}
+        items={blockedBy}
+        dir="blocked_by"
+        today={today}
+        empty="Nothing is blocking this."
+      />
+      <h3 className="eyebrow mt-4 mb-1">Blocks</h3>
+      <LinkedList
+        detail={detail}
+        items={blocks}
+        dir="blocks"
+        today={today}
+        empty="This isn't blocking anything."
+      />
+      <AddLinkPicker
+        issueId={detail.issue.id}
+        candidates={candidates}
+        linked={{
+          blocked_by: blockedBy.map((i) => i.id),
+          blocks: blocks.map((i) => i.id),
+          relates: related.map((i) => i.id),
+        }}
+      />
+    </Card>
+  );
+}
+
+export function RelatedSection({ detail, today }: { detail: IssueDetail; today: string }) {
+  return (
+    <Card>
+      <SectionHeader title="Related" color={SECTION_COLORS[4]} count={detail.related.length} />
+      <LinkedList
+        detail={detail}
+        items={detail.related}
+        dir="relates"
+        today={today}
+        empty="No related issues. Use “Relates to” in Dependencies to add one."
+      />
+    </Card>
+  );
+}
