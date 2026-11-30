@@ -59,6 +59,7 @@ export { getUserSetting, setUserSetting } from "./settings";
 
 // ---- Notes ----
 export { addNote, deleteNote, updateNote } from "./notes";
+export { addVendorNote, deleteVendorNote, listVendorNotes, updateVendorNote } from "./vendor-notes";
 
 // ---- Contractor reviews ----
 export { addReview, deleteReview, listReviews, ratingSummaries, updateReview } from "./reviews";

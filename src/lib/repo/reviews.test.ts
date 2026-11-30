@@ -113,3 +113,31 @@ describe("contractor reviews", () => {
     });
   });
 });
+
+describe("contractor notes", () => {
+  it("anyone can add; only the author edits or deletes; removed with the contractor", async () => {
+    const { addVendorNote, deleteVendorNote, listVendorNotes, updateVendorNote } =
+      await import("./vendor-notes");
+    const v = await createVendor(vendor("Ace"));
+    const a = await addVendorNote(v.id, "  Called, back on Tuesday  ", me);
+    await addVendorNote(v.id, "Ask for Sam", other);
+    expect(a).toMatchObject({ body: "Called, back on Tuesday", authorName: "Chris" });
+    expect((await listVendorNotes(v.id)).map((n) => n.body)).toEqual([
+      "Ask for Sam",
+      "Called, back on Tuesday",
+    ]);
+
+    await expect(addVendorNote(v.id, "   ", me)).rejects.toThrow("Write something first");
+    await expect(addVendorNote("33333333-3333-4333-8333-333333333333", "x", me)).rejects.toThrow(
+      "Contractor not found",
+    );
+    await expect(updateVendorNote(a.id, "nope", other)).rejects.toThrow("your own");
+    await expect(deleteVendorNote(a.id, other)).rejects.toThrow("your own");
+    expect((await updateVendorNote(a.id, "Back Wednesday", me)).body).toBe("Back Wednesday");
+    await deleteVendorNote(a.id, me);
+    expect(await listVendorNotes(v.id)).toHaveLength(1);
+
+    await deleteVendor(v.id);
+    expect(await listVendorNotes(v.id)).toEqual([]);
+  });
+});

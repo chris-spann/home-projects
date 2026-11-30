@@ -204,6 +204,7 @@ export async function deleteVendor(id: string): Promise<void> {
       );
     }
     await tx.delete(t.vendorReviews).where(eq(t.vendorReviews.vendorId, id));
+    await tx.delete(t.vendorNotes).where(eq(t.vendorNotes.vendorId, id));
     await tx.delete(t.vendors).where(eq(t.vendors.id, id));
   });
 }

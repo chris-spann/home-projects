@@ -129,7 +129,7 @@ export default function VendorForm({
           />
         </div>
         <div className="sm:col-span-2">
-          <label htmlFor={`${idp}-notes`}>Notes</label>
+          <label htmlFor={`${idp}-notes`}>Contractor&apos;s notes</label>
           <textarea
             id={`${idp}-notes`}
             value={draft.notes}

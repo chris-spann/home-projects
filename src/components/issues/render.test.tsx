@@ -156,7 +156,6 @@ describe("issues components render", () => {
             notes={[
               {
                 id: "n",
-                issueId: "t",
                 authorId: "u",
                 authorName: "Dev",
                 body: "Bought the cartridge",

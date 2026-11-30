@@ -20,14 +20,14 @@ function toNote(r: typeof t.notes.$inferSelect, userNames: Map<string, string>):
   };
 }
 
-function cleanBody(body: string): string {
+export function cleanBody(body: string): string {
   const trimmed = body.trim();
   if (!trimmed) throw new ValidationError("Write something first");
   if (trimmed.length > MAX_NOTE) throw new ValidationError("That note is too long");
   return trimmed;
 }
 
-async function userNameMap(db: Db): Promise<Map<string, string>> {
+export async function userNameMap(db: Db): Promise<Map<string, string>> {
   const rows = await db.select({ id: t.users.id, name: t.users.name }).from(t.users);
   return new Map(rows.map((u) => [u.id, u.name]));
 }

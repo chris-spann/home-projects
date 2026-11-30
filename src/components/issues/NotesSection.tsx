@@ -2,10 +2,17 @@
 
 import { useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { addNoteAction, deleteNoteAction, updateNoteAction } from "@/app/actions/notes";
+import {
+  addNoteAction,
+  addVendorNoteAction,
+  deleteNoteAction,
+  deleteVendorNoteAction,
+  updateNoteAction,
+  updateVendorNoteAction,
+} from "@/app/actions/notes";
 import { useConfirm } from "@/components/useConfirm";
 import { formatTimestamp } from "@/lib/issues-view/format";
-import type { Note } from "@/lib/types";
+import type { BaseNote } from "@/lib/types";
 import { SECTION_COLORS } from "@/lib/ui";
 import { Card, SectionHeader } from "./bits";
 
@@ -34,20 +41,37 @@ function When({ iso }: { iso: string }) {
   );
 }
 
-type Pending = Note & { pending?: boolean };
+type Pending = BaseNote & { pending?: boolean };
 
-/** A running log on the issue: what happened, what you learned, what's next. */
+const ACTIONS = {
+  issue: {
+    add: addNoteAction,
+    update: updateNoteAction,
+    remove: deleteNoteAction,
+    placeholder: "Add a note — what happened, what you found, what's next…",
+  },
+  vendor: {
+    add: addVendorNoteAction,
+    update: updateVendorNoteAction,
+    remove: deleteVendorNoteAction,
+    placeholder: "Add a note — a call, a quote they mentioned, who to ask for…",
+  },
+};
+
+/** A running log: on a task (what happened, what's next) or about a contractor. */
 export default function NotesSection({
   issueId,
+  vendorId,
   notes,
   meId,
   meName,
 }: {
-  issueId: string;
-  notes: Note[];
+  notes: BaseNote[];
   meId: string;
   meName: string;
-}) {
+} & ({ issueId: string; vendorId?: never } | { vendorId: string; issueId?: never })) {
+  const subjectId = (issueId ?? vendorId)!;
+  const actions = ACTIONS[issueId ? "issue" : "vendor"];
   const router = useRouter();
   const [list, addOptimistic] = useOptimistic<Pending[], Pending>(notes, (cur, n) => [n, ...cur]);
   const [, startTransition] = useTransition();
@@ -66,7 +90,6 @@ export default function NotesSection({
     startTransition(async () => {
       addOptimistic({
         id: `tmp-${now}`,
-        issueId,
         authorId: meId,
         authorName: meName,
         body,
@@ -74,7 +97,7 @@ export default function NotesSection({
         updatedAt: now,
         pending: true,
       });
-      const res = await addNoteAction(issueId, body);
+      const res = await actions.add(subjectId, body);
       if (!res.ok) {
         setError(res.error);
         setDraft(body);
@@ -87,7 +110,7 @@ export default function NotesSection({
     setEditingId(null);
     if (!body) return;
     startTransition(async () => {
-      const res = await updateNoteAction(id, body);
+      const res = await actions.update(id, body);
       if (!res.ok) setError(res.error);
       else router.refresh();
     });
@@ -96,7 +119,7 @@ export default function NotesSection({
   async function remove(id: string) {
     if (!(await confirm("Delete this note?"))) return;
     startTransition(async () => {
-      const res = await deleteNoteAction(id);
+      const res = await actions.remove(id);
       if (!res.ok) setError(res.error);
       else router.refresh();
     });
@@ -117,7 +140,7 @@ export default function NotesSection({
             }
           }}
           aria-label="Add a note"
-          placeholder="Add a note — what happened, what you found, what's next…"
+          placeholder={actions.placeholder}
           rows={2}
           className="block field-sizing-content min-h-16 w-full resize-none !border-0 !bg-transparent text-sm !outline-none"
         />

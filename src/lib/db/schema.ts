@@ -194,6 +194,20 @@ export const notes = pgTable(
   (t) => [index("notes_issue_idx").on(t.issueId, t.createdAt)],
 );
 
+// The same running log, but about a contractor: calls, impressions, who to ask for.
+export const vendorNotes = pgTable(
+  "vendor_notes",
+  {
+    id: id(),
+    vendorId: uuid("vendor_id").notNull(),
+    authorId: uuid("author_id").notNull(),
+    body: text("body").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("vendor_notes_vendor_idx").on(t.vendorId, t.createdAt)],
+);
+
 // Household ratings of a contractor's past work. A review may point at a task here, but doesn't
 // have to: plenty of past jobs predate the app.
 export const vendorReviews = pgTable(

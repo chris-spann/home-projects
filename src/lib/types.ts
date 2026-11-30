@@ -211,6 +211,20 @@ export interface RatingSummary {
   count: number;
 }
 
+/** What every note has, whatever it's attached to. */
+export interface BaseNote {
+  id: string;
+  authorId: string;
+  authorName: string | null;
+  body: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VendorNote extends BaseNote {
+  vendorId: string;
+}
+
 export interface Note {
   id: string;
   issueId: string;

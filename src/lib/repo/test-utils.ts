@@ -7,6 +7,7 @@ const TABLES = [
   "activity",
   "notes",
   "vendor_reviews",
+  "vendor_notes",
   "attachments",
   "quotes",
   "issue_links",

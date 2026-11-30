@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/session";
-import { getVendor, listIssues, listReviews } from "@/lib/repo";
+import { getVendor, listIssues, listReviews, listVendorNotes } from "@/lib/repo";
+import NotesSection from "@/components/issues/NotesSection";
 import { summarize } from "@/lib/repo/reviews";
 import ReviewsSection from "@/components/catalog/ReviewsSection";
 import Stars from "@/components/ui/Stars";
@@ -19,11 +20,12 @@ const STATUS_LABEL = Object.fromEntries(ISSUE_STATUSES.map((s) => [s.value, s.la
 
 export default async function VendorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [me, detail, allIssues, reviews] = await Promise.all([
+  const [me, detail, allIssues, reviews, notes] = await Promise.all([
     requireUser(),
     getVendor(id),
     listIssues(),
     listReviews(id),
+    listVendorNotes(id),
   ]);
   if (!detail) notFound();
   const { vendor, quotes, issues } = detail;
@@ -91,7 +93,7 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
               "—"
             )}
           </Field>
-          <Field label="Notes">
+          <Field label="Contractor's notes">
             {vendor.notes ? <p className="whitespace-pre-wrap">{vendor.notes}</p> : "—"}
           </Field>
         </div>
@@ -137,6 +139,8 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
           meId={me.id}
         />
       </div>
+
+      <NotesSection vendorId={vendor.id} notes={notes} meId={me.id} meName={me.name} />
 
       <section className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]">
         <SectionHeader
