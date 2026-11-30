@@ -1,6 +1,7 @@
 "use server";
 // CONTRACT: signatures fixed. Implementation owned by the data/logic work.
 // Each action: requireUser(), validate with zod, call src/lib/repo, revalidatePath, return ActionResult.
+import { deleteObjects } from "@/lib/s3";
 import { requireUser } from "@/lib/auth/session";
 import {
   idSchema,
@@ -33,8 +34,8 @@ export async function deleteIssueAction(id: string): Promise<ActionResult> {
   const user = await requireUser();
   return runAction("deleteIssue", async () => {
     const { deletedS3Keys } = await repo.deleteIssue(parse(idSchema, id), user.id);
-    // TODO(integration): delete returned S3 keys via @/lib/s3
-    void deletedS3Keys;
+    // Rows are gone; now remove the files. deleteObjects never throws (it logs failures).
+    await deleteObjects(deletedS3Keys);
   });
 }
 
