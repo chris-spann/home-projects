@@ -29,5 +29,5 @@
     "next-env.d.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", ".sst", ".claude"]
+  "exclude": ["node_modules", ".sst", ".claude", "sst.config.ts", "infra"]
 }
