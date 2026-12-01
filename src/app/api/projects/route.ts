@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { projectImportSchema } from "@/lib/domain/schemas";
-import { createProject } from "@/lib/repo";
+import { createProject, getProjectSlug } from "@/lib/repo";
+import { itemHref } from "@/lib/routes";
 import { describeError } from "@/lib/repo/action-support";
 
 export const runtime = "nodejs";
@@ -35,10 +36,11 @@ export async function POST(request: NextRequest) {
   }
   try {
     const { project, tasks } = await createProject(parsed.data, user.id);
+    const slug = await getProjectSlug(project.id);
     revalidatePath("/", "layout");
     return NextResponse.json(
       {
-        project: { id: project.id, title: project.title, url: `/projects/${project.id}` },
+        project: { id: project.id, title: project.title, url: itemHref({ ...project, slug }) },
         tasks: tasks.map((x) => ({ id: x.id, title: x.title })),
       },
       { status: 201 },

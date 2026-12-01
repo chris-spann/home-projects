@@ -41,6 +41,7 @@ describe("POST /api/projects", () => {
     const res = await POST(req(closet));
     expect(res.status).toBe(201);
     const json = await res.json();
+    expect(json.project.url).toBe("/projects/laundry-closet");
     expect(json.tasks.map((x: { title: string }) => x.title)).toEqual([
       "Remove shelves",
       "Paint",

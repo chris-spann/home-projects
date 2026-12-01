@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import * as t from "@/lib/db/schema";
 import {
@@ -19,6 +19,7 @@ import {
   validateParent,
 } from "@/lib/domain";
 import { scopedLogger } from "@/lib/logger";
+import { slugify } from "@/lib/routes";
 import {
   ISSUE_STATUSES,
   ISSUE_TYPES,
@@ -109,6 +110,51 @@ export async function getIssueDetail(id: string): Promise<IssueDetail | null> {
     attachments: attachmentRows.map(toAttachment),
     activity,
   };
+}
+
+/**
+ * Which project a /projects/<segment> URL means. The segment is a project's current slug (its
+ * name) or, for links made before a rename, one of its old names from the title history; then
+ * `slug` is the current one so the caller can redirect. Null when nothing matches.
+ */
+export async function resolveProjectSlug(
+  segment: string,
+): Promise<{ id: string; slug: string } | null> {
+  const db = await getRepoDb();
+  const projects = [...buildMeta(await loadSnapshot(db)).values()].filter(
+    (i) => i.type === "epic" && i.slug,
+  );
+  const current = projects.find((p) => p.slug === segment);
+  if (current) return { id: current.id, slug: current.slug! };
+
+  const byId = new Map(projects.map((p) => [p.id, p]));
+  if (byId.size === 0) return null;
+  const renames = await db
+    .select({ issueId: t.activity.issueId, oldValue: t.activity.oldValue })
+    .from(t.activity)
+    .where(
+      and(
+        eq(t.activity.field, "title"),
+        isNotNull(t.activity.oldValue),
+        inArray(t.activity.issueId, [...byId.keys()]),
+      ),
+    )
+    .orderBy(desc(t.activity.at));
+  for (const r of renames) {
+    const p = byId.get(r.issueId)!;
+    const old = slugify(r.oldValue!);
+    // Old links may carry the plain name or the name with the key that de-duplicated it.
+    if (old && (segment === old || segment === `${old}-${p.key}`)) {
+      return { id: p.id, slug: p.slug! };
+    }
+  }
+  return null;
+}
+
+/** A project's current URL slug (null if it isn't a project). */
+export async function getProjectSlug(id: string): Promise<string | null> {
+  const meta = buildMeta(await loadSnapshot(await getRepoDb())).get(id);
+  return meta?.type === "epic" ? meta.slug : null;
 }
 
 /** All issues + all links, for the dependency graph. */

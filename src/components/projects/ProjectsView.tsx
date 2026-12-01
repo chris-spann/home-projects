@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { updateIssueAction } from "@/app/actions/issues";
 import { useRowLink } from "@/components/useRowLink";
+import { itemHref } from "@/lib/routes";
 import type { IssueStatus, IssueWithMeta } from "@/lib/types";
 import { BLOCKED_BADGE, ON_HOLD_BADGE, formatCents } from "@/lib/ui";
 import {
@@ -258,7 +259,7 @@ function ProjectSection({
         title={
           epic ? (
             <Link
-              href={`/projects/${epic.id}`}
+              href={itemHref(epic)}
               className="underline-offset-4 hover:text-[var(--accent)] hover:underline"
               title="Open project"
             >

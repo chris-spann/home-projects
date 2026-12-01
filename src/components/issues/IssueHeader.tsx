@@ -12,6 +12,7 @@ interface Ref {
   id: string;
   title: string;
   type?: IssueType;
+  slug?: string | null;
 }
 
 const chip =
@@ -46,7 +47,7 @@ export default function IssueHeader({
               /
             </span>
             <Link
-              href={itemHref({ id: a.id, type: a.type ?? "task" })}
+              href={itemHref({ id: a.id, type: a.type ?? "task", slug: a.slug })}
               className="truncate hover:text-[var(--accent)]"
             >
               {a.title}

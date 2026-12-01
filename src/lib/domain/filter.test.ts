@@ -42,6 +42,7 @@ const make = (over: Partial<IssueWithMeta>): IssueWithMeta => ({
   roomName: null,
   vendorName: null,
   assigneeName: null,
+  slug: null,
   ...over,
 });
 

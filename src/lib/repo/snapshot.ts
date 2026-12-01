@@ -6,6 +6,7 @@ import type { Db } from "@/lib/db/client";
 import * as t from "@/lib/db/schema";
 import { computeRollups, deriveBlocking, isClosed, sortByRank } from "@/lib/domain";
 import { computeProgress } from "@/lib/domain/progress";
+import { projectSlugs } from "@/lib/routes";
 import { count } from "drizzle-orm";
 import {
   type ActivityAction,
@@ -172,6 +173,7 @@ export function buildMeta(snap: Snapshot): Map<string, IssueWithMeta> {
   const blocking = deriveBlocking(snap.issues, snap.links);
   const rollups = computeRollups(snap.issues);
   const progress = computeProgress(snap.issues);
+  const slugs = projectSlugs(snap.issues.filter((i) => i.type === "epic"));
   const childCounts = new Map<string, { total: number; done: number }>();
   for (const i of snap.issues) {
     if (!i.parentId) continue;
@@ -200,6 +202,7 @@ export function buildMeta(snap: Snapshot): Map<string, IssueWithMeta> {
       assigneeName: i.assigneeId
         ? (snap.userNames.get(i.assigneeId) ?? snap.vendors.get(i.assigneeId)?.name ?? null)
         : null,
+      slug: slugs.get(i.id) ?? null,
     });
   }
   return out;

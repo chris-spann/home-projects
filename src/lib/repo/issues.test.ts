@@ -14,11 +14,13 @@ import {
   getAttachment,
   getGraph,
   getIssueDetail,
+  getProjectSlug,
   listActivity,
   listIssues,
   moveIssue,
   NotFoundError,
   removeLink,
+  resolveProjectSlug,
   setDbForTests,
   updateIssue,
   ValidationError,
@@ -646,5 +648,52 @@ describe("closing a blocker unblocks what it blocks", () => {
     expect(next.status).toBe("todo");
     expect(next.blockingIds).toEqual([]);
     expect(await meta(b.id)).toMatchObject({ blocked: false, openBlockerIds: [] });
+  });
+});
+
+describe("project slugs", () => {
+  it("gives every project a name-based slug in its meta; tasks get none", async () => {
+    const p = await make({ type: "epic", title: "Project Fairway" });
+    const task = await make({ title: "Seed tall fescue", parentId: p.id });
+    const meta = await listIssues();
+    expect(meta.find((i) => i.id === p.id)!.slug).toBe("project-fairway");
+    expect(meta.find((i) => i.id === task.id)!.slug).toBeNull();
+    expect(await getProjectSlug(p.id)).toBe("project-fairway");
+    expect(await getProjectSlug(task.id)).toBeNull();
+  });
+
+  it("resolves a slug to its project, and unknown slugs to null", async () => {
+    const p = await make({ type: "epic", title: "Project Fairway" });
+    await make({ title: "Project Fairway task" }); // a task's name is never a project URL
+    expect(await resolveProjectSlug("project-fairway")).toEqual({
+      id: p.id,
+      slug: "project-fairway",
+    });
+    expect(await resolveProjectSlug("project-fairway-task")).toBeNull();
+    expect(await resolveProjectSlug("nope")).toBeNull();
+  });
+
+  it("tells duplicate names apart with the project key", async () => {
+    const a = await make({ type: "epic", title: "Kitchen remodel" });
+    const b = await make({ type: "epic", title: "Kitchen Remodel" });
+    expect(await resolveProjectSlug(`kitchen-remodel-${a.key}`)).toMatchObject({ id: a.id });
+    expect(await resolveProjectSlug(`kitchen-remodel-${b.key}`)).toMatchObject({ id: b.id });
+    expect(await resolveProjectSlug("kitchen-remodel")).toBeNull();
+  });
+
+  it("after a rename, the old name still finds the project and reports the new slug", async () => {
+    const p = await make({ type: "epic", title: "Backyard" });
+    await updateIssue(p.id, { title: "Project Fairway" }, actor);
+    await updateIssue(p.id, { title: "Fairway lawn" }, actor);
+    for (const old of ["backyard", "project-fairway", "fairway-lawn"]) {
+      expect(await resolveProjectSlug(old)).toEqual({ id: p.id, slug: "fairway-lawn" });
+    }
+  });
+
+  it("a current name wins over another project's old name", async () => {
+    const p = await make({ type: "epic", title: "Garage" });
+    await updateIssue(p.id, { title: "Workshop" }, actor);
+    const q = await make({ type: "epic", title: "Garage" });
+    expect(await resolveProjectSlug("garage")).toEqual({ id: q.id, slug: "garage" });
   });
 });

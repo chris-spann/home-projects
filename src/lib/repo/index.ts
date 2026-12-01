@@ -23,6 +23,8 @@ export {
   getGraph,
   getIssueDetail,
   getIssueTitles,
+  getProjectSlug,
+  resolveProjectSlug,
   listIssues,
   moveIssue,
   updateIssue,

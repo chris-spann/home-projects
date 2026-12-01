@@ -1,17 +1,27 @@
+import Link from "next/link";
 import type { IssueWithMeta } from "@/lib/types";
 import { SECTION_COLORS } from "@/lib/ui";
 import { childTypeFor } from "@/lib/issues-view/form";
 import { AddLink, Card, SectionHeader, typeLabel } from "./bits";
 import IssueMiniRow from "./IssueMiniRow";
 
+/** How the list is ordered, with links to switch (projects only). */
+export interface ChildOrder {
+  current: "due" | "manual";
+  dueHref: string;
+  manualHref: string;
+}
+
 export default function ChildrenSection({
   issue,
   items,
   today,
+  order,
 }: {
   issue: IssueWithMeta;
   items: IssueWithMeta[];
   today: string;
+  order?: ChildOrder;
 }) {
   const childType = childTypeFor(issue.type);
   if (!childType) return null; // subtasks have no children
@@ -44,6 +54,7 @@ export default function ChildrenSection({
           <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${pct}%` }} />
         </div>
       )}
+      {order && items.length > 1 && <OrderSwitch order={order} />}
       {items.length === 0 ? (
         <p className="text-sm text-[var(--muted)]">No {title.toLowerCase()} yet.</p>
       ) : (
@@ -54,5 +65,35 @@ export default function ChildrenSection({
         </ul>
       )}
     </Card>
+  );
+}
+
+function OrderSwitch({ order }: { order: ChildOrder }) {
+  const option = (value: ChildOrder["current"], href: string, label: string) => {
+    const active = order.current === value;
+    return (
+      <Link
+        href={href}
+        replace
+        scroll={false}
+        aria-current={active ? "true" : undefined}
+        className={`rounded-md px-2 py-0.5 ${
+          active
+            ? "bg-[var(--surface)] font-medium text-[var(--ink)] shadow-sm ring-1 ring-[var(--border)] ring-inset"
+            : "text-[var(--muted)] hover:text-[var(--accent)]"
+        }`}
+      >
+        {label}
+      </Link>
+    );
+  };
+  return (
+    <div className="mb-2 flex items-center gap-2 text-xs">
+      <span className="text-[var(--muted)]">Order:</span>
+      <div className="flex items-center gap-0.5 rounded-lg bg-[var(--bg)] p-0.5">
+        {option("due", order.dueHref, "Due date")}
+        {option("manual", order.manualHref, "Manual")}
+      </div>
+    </div>
   );
 }

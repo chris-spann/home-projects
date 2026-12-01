@@ -44,6 +44,7 @@ function issue(over: Partial<IssueWithMeta> & { id: string }): IssueWithMeta {
     roomName: null,
     vendorName: null,
     assigneeName: null,
+    slug: null,
     ...over,
   };
 }

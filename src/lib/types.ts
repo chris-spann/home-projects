@@ -148,6 +148,8 @@ export interface IssueWithMeta extends Issue {
   roomName: string | null;
   vendorName: string | null;
   assigneeName: string | null;
+  /** Projects only: the name-based URL segment, /projects/<slug> (see lib/routes). */
+  slug: string | null;
 }
 
 export interface IssueLink {

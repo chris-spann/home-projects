@@ -43,6 +43,7 @@ export function makeIssue(overrides: Partial<IssueWithMeta> = {}): IssueWithMeta
     roomName: null,
     vendorName: null,
     assigneeName: null,
+    slug: null,
     ...overrides,
   };
 }

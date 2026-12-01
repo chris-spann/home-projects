@@ -1,8 +1,16 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { itemHref } from "@/lib/routes";
+import { itemHref, looksLikeId } from "@/lib/routes";
 import { requireUser } from "@/lib/auth/session";
-import { getIssueDetail, listIssues, listRooms, listUsers, listVendors } from "@/lib/repo";
+import {
+  getIssueDetail,
+  listIssues,
+  listRooms,
+  listUsers,
+  listVendors,
+  resolveProjectSlug,
+} from "@/lib/repo";
+import { sortIssues } from "@/lib/issues-view/filter";
 import { todayISO } from "@/lib/issues-view/format";
 import type { NameLookup } from "@/lib/issues-view/activity";
 import AttachmentsPanel from "@/components/attachments/AttachmentsPanel";
@@ -31,18 +39,32 @@ export interface ItemPageProps {
 }
 
 /** The page for one project, task or subtask. `section` is the URL it was reached under;
- *  a project opened at /tasks/… (or a task at /projects/…) is sent to its proper address. */
+ *  a project opened at /tasks/… (or a task at /projects/…) is sent to its proper address.
+ *  Projects live at /projects/<slug> (their name); /projects/<id> and a project's old names
+ *  redirect there. */
 export default async function ItemPage({
   params,
   searchParams,
   section,
 }: ItemPageProps & { section: "projects" | "tasks" }) {
-  const { id } = await params;
+  const { id: segment } = await params;
   const sp = await searchParams;
+  const edit = sp.edit === "1" ? "?edit=1" : "";
+
+  let id = segment;
+  if (section === "projects" && !looksLikeId(segment)) {
+    const project = await resolveProjectSlug(segment);
+    if (!project) notFound();
+    if (project.slug !== segment) redirect(`/projects/${project.slug}${edit}`);
+    id = project.id;
+  }
   const [me, detail] = await Promise.all([requireUser(), getIssueDetail(id)]);
   if (!detail) notFound();
   if ((detail.issue.type === "epic") !== (section === "projects")) {
-    redirect(itemHref(detail.issue, sp.edit === "1" ? "?edit=1" : ""));
+    redirect(itemHref(detail.issue, edit));
+  }
+  if (section === "projects" && detail.issue.slug && detail.issue.slug !== segment) {
+    redirect(itemHref(detail.issue, edit));
   }
 
   const [issues, rooms, vendors, users] = await Promise.all([
@@ -98,7 +120,7 @@ export default async function ItemPage({
   return (
     <IssueEditor issue={issue}>
       <IssueHeader
-        ancestors={detail.ancestors.map(({ id, title, type }) => ({ id, title, type }))}
+        ancestors={detail.ancestors.map(({ id, title, type, slug }) => ({ id, title, type, slug }))}
         blockers={blockers}
         mapHref={dependencyMapHref(detail)}
       />
@@ -122,7 +144,21 @@ export default async function ItemPage({
             <DescriptionField />
           </Card>
           <NotesSection issueId={issue.id} notes={detail.notes} meId={me.id} meName={me.name} />
-          <ChildrenSection issue={issue} items={detail.children} today={today} />
+          {issue.type === "epic" ? (
+            // A project's tasks: by due date unless asked for the manual (drag) order.
+            <ChildrenSection
+              issue={issue}
+              items={sp.order === "manual" ? detail.children : sortIssues(detail.children, "due")}
+              today={today}
+              order={{
+                current: sp.order === "manual" ? "manual" : "due",
+                dueHref: itemHref(issue),
+                manualHref: itemHref(issue, "?order=manual"),
+              }}
+            />
+          ) : (
+            <ChildrenSection issue={issue} items={detail.children} today={today} />
+          )}
           <DependenciesSection detail={detail} candidates={candidates} today={today} />
           {detail.related.length > 0 && <RelatedSection detail={detail} today={today} />}
           <BudgetSection />
