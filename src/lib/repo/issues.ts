@@ -3,6 +3,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/lib/db/client";
 import * as t from "@/lib/db/schema";
 import {
+  checkNewLink,
   ancestorsOf,
   buildNextInstance,
   descendantIdsOf,
@@ -284,6 +285,89 @@ async function insertIssue(
   snap.issues.push(issue);
   snap.issuesById.set(issue.id, issue);
   return issue;
+}
+
+type ItemInput = Omit<IssueInput, "type" | "parentId">;
+
+/** A whole project in one go: the project, its tasks (optionally with subtasks), and
+ *  "waits on" links between tasks, given as indexes into `tasks`. */
+export interface ProjectImport {
+  project: ItemInput;
+  tasks: (ItemInput & { subtasks?: ItemInput[]; waitsOn?: number[] })[];
+}
+
+/** Creates everything in one transaction: any bad input and nothing is saved. */
+export async function createProject(
+  input: ProjectImport,
+  actorId: string,
+): Promise<{ project: Issue; tasks: Issue[] }> {
+  return inTransaction(async (tx) => {
+    const snap = await loadSnapshot(tx);
+    const project = await insertIssue(tx, snap, { ...input.project, type: "epic" }, actorId);
+    const tasks: Issue[] = [];
+    for (const { subtasks = [], waitsOn: _w, ...task } of input.tasks) {
+      void _w;
+      const created = await insertIssue(
+        tx,
+        snap,
+        { ...task, type: "task", parentId: project.id },
+        actorId,
+      );
+      tasks.push(created);
+      for (const sub of subtasks) {
+        await insertIssue(tx, snap, { ...sub, type: "subtask", parentId: created.id }, actorId);
+      }
+    }
+    for (const [i, task] of input.tasks.entries()) {
+      for (const j of task.waitsOn ?? []) {
+        const blocker = tasks[j];
+        if (!blocker)
+          throw new ValidationError(
+            `Task ${i + 1} waits on task ${j + 1}, which isn't in the list`,
+          );
+        const check = checkNewLink(snap.links, blocker.id, tasks[i].id, "blocks");
+        if (!check.ok) {
+          throw new ValidationError(
+            check.reason === "duplicate"
+              ? `Task ${i + 1} lists task ${j + 1} twice`
+              : `Task ${i + 1} can't wait on task ${j + 1}: that would make a loop`,
+          );
+        }
+        const link = {
+          id: randomUUID(),
+          sourceId: blocker.id,
+          targetId: tasks[i].id,
+          type: "blocks" as const,
+        };
+        await tx.insert(t.issueLinks).values({ ...link, createdAt: nextTimestamp() });
+        snap.links.push(link);
+        await writeActivity(tx, [
+          {
+            issueId: link.sourceId,
+            actorId,
+            action: "link_added",
+            field: "blocks",
+            newValue: link.targetId,
+          },
+          {
+            issueId: link.targetId,
+            actorId,
+            action: "link_added",
+            field: "blocks",
+            newValue: link.sourceId,
+          },
+        ]);
+      }
+    }
+    // Starts consistent even if some items arrive already started or done.
+    await applyStatusSync(
+      tx,
+      snap,
+      { recheck: tasks.map((x) => x.id).concat(project.id) },
+      actorId,
+    );
+    return { project: snap.issuesById.get(project.id) ?? project, tasks };
+  });
 }
 
 /** Moving to done/wont_do sets completedAt; moving to done with recurrenceDays creates the next instance. */

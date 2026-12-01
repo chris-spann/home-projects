@@ -67,6 +67,19 @@ export const issueInputSchema = z.object({
   recurrenceSeriesId: optionalId,
 });
 
+const importItem = z.object({ title, ...issueFields }).omit({ parentId: true });
+export const projectImportSchema = z.object({
+  project: importItem,
+  tasks: z
+    .array(
+      importItem.extend({
+        subtasks: z.array(importItem).max(100, "Too many subtasks").optional(),
+        waitsOn: z.array(z.number().int().min(0)).max(100).optional(),
+      }),
+    )
+    .max(200, "Too many tasks"),
+});
+
 export const issuePatchSchema = z.object({
   type: issueTypeSchema.optional(),
   title: title.optional(),

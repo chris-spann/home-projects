@@ -26,6 +26,8 @@ export {
   listIssues,
   moveIssue,
   updateIssue,
+  createProject,
+  type ProjectImport,
 } from "./issues";
 export { listActivity } from "./activity";
 
