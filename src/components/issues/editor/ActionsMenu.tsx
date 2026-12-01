@@ -11,7 +11,7 @@ import { useIssueEditor } from "./IssueEditor";
 import { itemHref } from "@/lib/routes";
 
 /** "⋯" menu: the full edit form (for those who prefer it), add child, map, delete. */
-export default function ActionsMenu({ mapHref }: { mapHref: string }) {
+export default function ActionsMenu() {
   const { issue } = useIssueEditor();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -96,12 +96,6 @@ export default function ActionsMenu({ mapHref }: { mapHref: string }) {
               Add {childLabel}
             </Link>
           )}
-          <Link role="menuitem" href={mapHref} className={item}>
-            <span aria-hidden="true" className="w-4 text-center">
-              ⇢
-            </span>{" "}
-            Open dependency map
-          </Link>
           <div className="my-1 border-t border-[var(--border)]" />
           <button
             role="menuitem"

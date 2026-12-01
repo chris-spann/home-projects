@@ -119,12 +119,6 @@ export default function ProjectsView({
       ) : (
         <>
           <div className="flex items-center justify-end gap-2">
-            <Link
-              href="/graph"
-              className="mr-auto inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium hover:border-[var(--accent)] hover:text-[var(--accent)]"
-            >
-              <span aria-hidden="true">⇢</span> Dependency map
-            </Link>
             <button
               type="button"
               onClick={expandAll}
@@ -253,33 +247,14 @@ function ProjectSection({
           epic ? (
             <Link
               href={`/projects/${epic.id}`}
-              className="group inline-flex items-center gap-1.5 underline-offset-4 hover:text-[var(--accent)] hover:underline"
+              className="underline-offset-4 hover:text-[var(--accent)] hover:underline"
               title="Open project"
             >
               {epic.title}
-              <span
-                aria-hidden="true"
-                className="text-[var(--muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]"
-              >
-                →
-              </span>
             </Link>
           ) : (
             "No project"
           )
-        }
-        after={
-          epic ? (
-            <>
-              <Link
-                href={`/graph?project=${epic.id}`}
-                title="Dependency map for this project"
-                className="shrink-0 rounded-md px-1.5 py-0.5 text-xs font-medium text-[var(--muted)] normal-case hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
-              >
-                ⇢ Map
-              </Link>
-            </>
-          ) : null
         }
       />
 
@@ -357,13 +332,21 @@ function ProjectSection({
               </table>
             </div>
           )}
-          <div className="border-t border-[var(--border)] px-4 py-2">
+          <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-2">
             <Link
               href={epic ? `/tasks/new?parent=${epic.id}` : "/tasks/new"}
               className="text-sm text-[var(--accent)] hover:underline"
             >
               + Add task
             </Link>
+            {epic && (
+              <Link
+                href={`/graph?project=${epic.id}`}
+                className="text-sm text-[var(--muted)] hover:text-[var(--accent)] hover:underline"
+              >
+                Dependency map
+              </Link>
+            )}
           </div>
         </div>
       )}

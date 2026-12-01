@@ -59,12 +59,32 @@ export default function IssueHeader({
         <div className="min-w-0 flex-1">
           <TitleField />
         </div>
-        <ActionsMenu mapHref={mapHref} />
+        <ActionsMenu />
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusPicker size="lg" status={issue.status} onChange={(status) => save({ status })} />
         <PriorityField />
+        <Link
+          href={mapHref}
+          className={`${chip} bg-[var(--surface)] text-[var(--ink)] ring-[var(--border)] hover:bg-[var(--bg)] hover:text-[var(--accent)]`}
+        >
+          <svg
+            viewBox="0 0 20 20"
+            aria-hidden="true"
+            className="h-4 w-4 text-[var(--muted)]"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="2" y="3" width="6" height="4" rx="1" />
+            <rect x="12" y="13" width="6" height="4" rx="1" />
+            <path d="M5 7v3a2 2 0 0 0 2 2h6v1" />
+          </svg>
+          Dependency map
+        </Link>
         {blockers.length > 0 && (
           <a
             href="#dependencies"

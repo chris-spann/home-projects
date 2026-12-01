@@ -1,5 +1,4 @@
 // "Dependencies" (blocked by / blocks) and "Related" sections of the issue detail page.
-import Link from "next/link";
 import type { IssueDetail, IssueWithMeta } from "@/lib/types";
 import { SECTION_COLORS } from "@/lib/ui";
 import { findLink, type LinkDirection, type PickableIssue } from "@/lib/issues-view/links";
@@ -70,14 +69,6 @@ export function DependenciesSection({
         title="Dependencies"
         color={SECTION_COLORS[0]}
         count={blockedBy.length + blocks.length || undefined}
-        action={
-          <Link
-            href={dependencyMapHref(detail)}
-            className="rounded-md px-2 py-1 text-xs font-medium text-[var(--accent)] hover:bg-[var(--accent-soft)]"
-          >
-            ⇢ View in map
-          </Link>
-        }
       />
       <h3 className="mb-1 text-xs font-medium text-[var(--muted)]">
         Waiting on{openBlockers > 0 ? ` · ${openBlockers} open` : ""}
