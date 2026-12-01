@@ -6,15 +6,14 @@ import { usePathname } from "next/navigation";
 // Day-to-day destinations only. The dependency map lives on Projects (and each issue's
 // Dependencies section); Rooms and account settings live under the user menu.
 const HEADER_NAV = [
-  { href: "/", label: "Tasks" },
-  { href: "/projects", label: "Projects" },
+  { href: "/", label: "Projects" },
+  { href: "/tasks", label: "Tasks" },
   { href: "/vendors", label: "Contractors" },
 ];
 
 function isActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/" || pathname.startsWith("/issues");
-  if (href === "/projects")
-    return pathname.startsWith("/projects") || pathname.startsWith("/graph");
+  if (href === "/") return pathname === "/" || pathname.startsWith("/graph");
+  if (href === "/tasks") return pathname === "/tasks" || pathname.startsWith("/issues");
   if (href === "/account") return pathname.startsWith("/account") || pathname.startsWith("/rooms");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -42,6 +41,22 @@ const icon = "h-5 w-5";
 const TABS = [
   {
     href: "/",
+    label: "Projects",
+    icon: (
+      <svg
+        className={icon}
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      >
+        <path d="M2.5 6.5a2 2 0 0 1 2-2h3l2 2h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z" />
+      </svg>
+    ),
+  },
+  {
+    href: "/tasks",
     label: "Tasks",
     icon: (
       <svg
@@ -56,22 +71,6 @@ const TABS = [
         <circle cx="3.5" cy="5" r="1" fill="currentColor" stroke="none" />
         <circle cx="3.5" cy="10" r="1" fill="currentColor" stroke="none" />
         <circle cx="3.5" cy="15" r="1" fill="currentColor" stroke="none" />
-      </svg>
-    ),
-  },
-  {
-    href: "/projects",
-    label: "Projects",
-    icon: (
-      <svg
-        className={icon}
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinejoin="round"
-      >
-        <path d="M2.5 6.5a2 2 0 0 1 2-2h3l2 2h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z" />
       </svg>
     ),
   },

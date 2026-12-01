@@ -389,7 +389,9 @@ export default function IssueForm({
         </button>
         <button
           type="button"
-          onClick={() => router.push(isEdit ? `/issues/${issue.id}` : "/")}
+          onClick={() =>
+            router.push(isEdit ? `/issues/${issue.id}` : v.type === "epic" ? "/" : "/tasks")
+          }
           className={secondaryButton}
         >
           Cancel

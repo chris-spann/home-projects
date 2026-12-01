@@ -242,7 +242,7 @@ function RoomItem({
             <>
               <div className="truncate text-sm font-medium">{room.name}</div>
               <Link
-                href={`/?room=${room.id}`}
+                href={`/tasks?room=${room.id}`}
                 className="text-xs text-[var(--muted)] hover:text-[var(--accent)] hover:underline"
               >
                 {room.openIssues} open issue{room.openIssues === 1 ? "" : "s"}

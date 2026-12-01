@@ -34,10 +34,7 @@ export default function IssueHeader({
         aria-label="Breadcrumb"
         className="mb-2 flex min-w-0 flex-wrap items-center gap-1.5 text-sm text-[var(--muted)]"
       >
-        <Link
-          href={issue.type === "epic" ? "/projects" : "/"}
-          className="hover:text-[var(--accent)]"
-        >
+        <Link href={issue.type === "epic" ? "/" : "/tasks"} className="hover:text-[var(--accent)]">
           {issue.type === "epic" ? "Projects" : "Tasks"}
         </Link>
         {ancestors.map((a) => (

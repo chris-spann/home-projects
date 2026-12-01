@@ -25,7 +25,7 @@ export default async function GraphPage({
     <div>
       <div className="mb-4">
         <nav aria-label="Breadcrumb" className="mb-1 text-xs text-[var(--muted)]">
-          <Link href="/projects" className="hover:text-[var(--accent)]">
+          <Link href="/" className="hover:text-[var(--accent)]">
             Projects
           </Link>{" "}
           / Dependency map

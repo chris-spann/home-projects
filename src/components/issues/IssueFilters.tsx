@@ -171,7 +171,7 @@ export default function IssueFilters({
             label="Kind"
             allLabel="All kinds"
             value={params.type}
-            options={ISSUE_TYPES}
+            options={ISSUE_TYPES.filter((t) => t.value !== "epic")}
             onChange={(type) => go({ type })}
           />
           <Link

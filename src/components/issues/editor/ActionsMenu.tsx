@@ -46,7 +46,7 @@ export default function ActionsMenu({ mapHref }: { mapHref: string }) {
     startTransition(async () => {
       const res = await deleteIssueAction(issue.id);
       if (!res.ok) return setError(res.error);
-      router.push("/");
+      router.push(issue.type === "epic" ? "/" : "/tasks");
       router.refresh();
     });
   }

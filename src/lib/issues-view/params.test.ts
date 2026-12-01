@@ -59,7 +59,7 @@ describe("parseListParams", () => {
 describe("serializeListParams / listHref", () => {
   it("omits defaults so the default view is a bare path", () => {
     expect(serializeListParams(DEFAULT_LIST_PARAMS).toString()).toBe("");
-    expect(listHref(DEFAULT_LIST_PARAMS)).toBe("/");
+    expect(listHref(DEFAULT_LIST_PARAMS)).toBe("/tasks");
   });
 
   it("round-trips through parse", () => {
@@ -75,9 +75,9 @@ describe("serializeListParams / listHref", () => {
 
   it("applies a patch", () => {
     expect(listHref(DEFAULT_LIST_PARAMS, { view: "ready", roomId: "r9" })).toBe(
-      "/?view=ready&room=r9",
+      "/tasks?view=ready&room=r9",
     );
-    expect(listHref({ ...DEFAULT_LIST_PARAMS, roomId: "r9" }, { roomId: null })).toBe("/");
+    expect(listHref({ ...DEFAULT_LIST_PARAMS, roomId: "r9" }, { roomId: null })).toBe("/tasks");
   });
 });
 

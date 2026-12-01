@@ -7,7 +7,7 @@ export default function IssueNotFound() {
       <h1 className="mb-2 text-xl font-semibold">Task not found</h1>
       <p className="text-sm text-[var(--muted)]">
         It may have been deleted.{" "}
-        <Link href="/" className="text-[var(--accent)] underline">
+        <Link href="/tasks" className="text-[var(--accent)] underline">
           Back to tasks
         </Link>
       </p>

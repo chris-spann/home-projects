@@ -73,7 +73,7 @@ export function parseListParams(sp: SearchParamsInput): ListParams {
   };
 }
 
-/** Only non-default values are written, so the default view is a bare "/". */
+/** Only non-default values are written, so the default view is a bare "/tasks". */
 export function serializeListParams(p: ListParams): URLSearchParams {
   const out = new URLSearchParams();
   if (p.status) out.set("status", p.status);
@@ -87,7 +87,7 @@ export function serializeListParams(p: ListParams): URLSearchParams {
   return out;
 }
 
-export function listHref(p: ListParams, patch: Partial<ListParams> = {}, base = "/"): string {
+export function listHref(p: ListParams, patch: Partial<ListParams> = {}, base = "/tasks"): string {
   const qs = serializeListParams({ ...p, ...patch }).toString();
   return qs ? `${base}?${qs}` : base;
 }

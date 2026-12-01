@@ -1,61 +1,32 @@
-import { requireUser } from "@/lib/auth/session";
-import { getUserSetting, listIssues, listRooms, listUsers, listVendors } from "@/lib/repo";
-import { ISSUE_COLUMNS_SETTING, parseColumnsSetting } from "@/lib/issues-view/columns";
-import { applyListFilters, sortIssues } from "@/lib/issues-view/filter";
-import { todayISO } from "@/lib/issues-view/format";
-import { hasActiveFilters, parseListParams } from "@/lib/issues-view/params";
-import IssueFilters from "@/components/issues/IssueFilters";
-import IssueTable, { type IssueRow } from "@/components/issues/IssueTable";
+import Link from "next/link";
+import { listIssues, listRooms } from "@/lib/repo";
+import { buildProjectTree } from "@/lib/projects-view/tree";
+import { todayIso } from "@/lib/projects-view/format";
+import ProjectsView from "@/components/projects/ProjectsView";
 
 export const dynamic = "force-dynamic";
 
-export default async function IssuesPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const params = parseListParams(await searchParams);
-  // Load everything once: counts, filters and drag-reorder neighbours all need the full list.
-  const me = await requireUser();
-  const [issues, rooms, users, vendors, columnsSetting] = await Promise.all([
-    listIssues(),
-    listRooms(),
-    listUsers(),
-    listVendors(),
-    getUserSetting(me.id, ISSUE_COLUMNS_SETTING),
-  ]);
-  const byId = new Map(issues.map((i) => [i.id, i]));
-  const { rows, counts } = applyListFilters(issues, params);
-
-  const tableRows: IssueRow[] = rows.map((issue) => {
-    const parent = issue.parentId ? byId.get(issue.parentId) : undefined;
-    return {
-      issue,
-      blockers: issue.openBlockerIds.map((id) => byId.get(id)?.title ?? "another task"),
-      parent: parent ? { id: parent.id, title: parent.title, type: parent.type } : null,
-    };
-  });
+export default async function ProjectsPage() {
+  const [issues, rooms] = await Promise.all([listIssues(), listRooms()]);
+  const { groups, summary } = buildProjectTree(issues, rooms);
 
   return (
     <div>
-      <div className="mb-4 flex items-baseline gap-3">
-        <h1 className="text-xl font-semibold">Tasks</h1>
-        <span className="eyebrow">
-          {rows.length} shown · {issues.length} total
-        </span>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="mb-1 text-xl font-semibold">Projects</h1>
+          <p className="text-sm text-[var(--muted)]">
+            Every project with its tasks and subtasks, progress and budget at a glance.
+          </p>
+        </div>
+        <Link
+          href="/issues/new?type=epic"
+          className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm text-white hover:opacity-90"
+        >
+          + New project
+        </Link>
       </div>
-      <IssueFilters params={params} counts={counts} rooms={rooms} users={users} vendors={vendors} />
-      <IssueTable
-        rows={tableRows}
-        columns={parseColumnsSetting(columnsSetting)}
-        rankIds={sortIssues(issues, "rank").map((i) => i.id)}
-        sort={params.sort}
-        today={todayISO()}
-        filtered={issues.length > 0}
-        hint={
-          hasActiveFilters(params) ? undefined : "Nothing open right now — done tasks are hidden."
-        }
-      />
+      <ProjectsView groups={groups} summary={summary} today={todayIso()} />
     </div>
   );
 }
