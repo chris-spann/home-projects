@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { itemHref } from "@/lib/routes";
 import { requireUser } from "@/lib/auth/session";
 import { getIssueDetail, listIssues, listRooms, listUsers, listVendors } from "@/lib/repo";
 import { todayISO } from "@/lib/issues-view/format";
@@ -24,19 +25,25 @@ import ProgressSlider from "@/components/issues/editor/ProgressSlider";
 import { DescriptionField } from "@/components/issues/editor/fields";
 import { SECTION_COLORS } from "@/lib/ui";
 
-export const dynamic = "force-dynamic";
-
-export default async function IssueDetailPage({
-  params,
-  searchParams,
-}: {
+export interface ItemPageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+}
+
+/** The page for one project, task or subtask. `section` is the URL it was reached under;
+ *  a project opened at /tasks/… (or a task at /projects/…) is sent to its proper address. */
+export default async function ItemPage({
+  params,
+  searchParams,
+  section,
+}: ItemPageProps & { section: "projects" | "tasks" }) {
   const { id } = await params;
   const sp = await searchParams;
   const [me, detail] = await Promise.all([requireUser(), getIssueDetail(id)]);
   if (!detail) notFound();
+  if ((detail.issue.type === "epic") !== (section === "projects")) {
+    redirect(itemHref(detail.issue, sp.edit === "1" ? "?edit=1" : ""));
+  }
 
   const [issues, rooms, vendors, users] = await Promise.all([
     listIssues(),
@@ -59,7 +66,7 @@ export default async function IssueDetailPage({
             </p>
             <h1 className="truncate text-2xl font-semibold tracking-tight">{issue.title}</h1>
           </div>
-          <Link href={`/issues/${issue.id}`} className={secondaryButton}>
+          <Link href={itemHref(issue)} className={secondaryButton}>
             Cancel
           </Link>
         </div>
@@ -91,7 +98,7 @@ export default async function IssueDetailPage({
   return (
     <IssueEditor issue={issue}>
       <IssueHeader
-        ancestors={detail.ancestors.map(({ id, title }) => ({ id, title }))}
+        ancestors={detail.ancestors.map(({ id, title, type }) => ({ id, title, type }))}
         blockers={blockers}
         mapHref={dependencyMapHref(detail)}
       />

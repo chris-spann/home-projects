@@ -81,8 +81,10 @@ export default function ProjectsView({
     setCollapsedGroups(new Set());
     setExpanded(new Set(expandableIds(groups)));
   }
+  // Mirror of expandAll: fold every project down to its header, and its tasks too.
   function collapseAll() {
     setExpanded(new Set());
+    setCollapsedGroups(new Set(groups.map((g) => g.id)));
   }
 
   return (
@@ -109,7 +111,7 @@ export default function ProjectsView({
       {groups.length === 0 ? (
         <div className="py-16 text-center text-[var(--muted)]">
           No projects yet.{" "}
-          <Link href="/issues/new?type=epic" className="text-[var(--accent)] underline">
+          <Link href="/projects/new" className="text-[var(--accent)] underline">
             Start your first one
           </Link>
           .
@@ -239,21 +241,18 @@ function ProjectSection({
         count={stats.openTasks}
         countLabel={`${stats.openTasks} open task${stats.openTasks === 1 ? "" : "s"}`}
         before={
-          <button
-            type="button"
+          <Disclosure
+            open={!collapsed}
             onClick={onToggleCollapsed}
-            aria-expanded={!collapsed}
-            aria-controls={bodyId}
-            aria-label={collapsed ? "Expand project" : "Collapse project"}
-            className="-ml-1 w-4 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
-          >
-            {collapsed ? "▸" : "▾"}
-          </button>
+            controls={bodyId}
+            label={collapsed ? "Expand project" : "Collapse project"}
+            size="lg"
+          />
         }
         title={
           epic ? (
             <Link
-              href={`/issues/${epic.id}`}
+              href={`/projects/${epic.id}`}
               className="group inline-flex items-center gap-1.5 underline-offset-4 hover:text-[var(--accent)] hover:underline"
               title="Open project"
             >
@@ -360,7 +359,7 @@ function ProjectSection({
           )}
           <div className="border-t border-[var(--border)] px-4 py-2">
             <Link
-              href={epic ? `/issues/new?parent=${epic.id}` : "/issues/new"}
+              href={epic ? `/tasks/new?parent=${epic.id}` : "/tasks/new"}
               className="text-sm text-[var(--accent)] hover:underline"
             >
               + Add task
@@ -415,7 +414,7 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
         return (
           <Fragment key={issue.id}>
             <tr
-              {...rowProps(`/issues/${issue.id}`)}
+              {...rowProps(`/tasks/${issue.id}`)}
               className={`cursor-pointer border-b border-[var(--border)] last:border-0 hover:bg-[var(--accent-soft)]/40 ${
                 closed ? "text-[var(--muted)]" : ""
               }`}
@@ -426,23 +425,19 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
                   style={{ paddingLeft: `${n.depth * 1.25}rem` }}
                 >
                   {hasKids ? (
-                    <button
-                      type="button"
+                    <Disclosure
+                      open={open}
                       onClick={() => rows.onToggleExpanded(issue.id)}
-                      aria-expanded={open}
-                      aria-label={`${open ? "Collapse" : "Expand"} ${issue.title}`}
-                      className="w-4 shrink-0 text-xs text-[var(--muted)] hover:text-[var(--ink)]"
-                    >
-                      {open ? "▾" : "▸"}
-                    </button>
+                      label={`${open ? "Collapse" : "Expand"} ${issue.title}`}
+                    />
                   ) : (
-                    <span className="w-4 shrink-0" aria-hidden="true" />
+                    <span className="w-7 shrink-0" aria-hidden="true" />
                   )}
                   <span className="shrink-0 text-xs text-[var(--muted)]" title={issue.type}>
                     {TYPE_GLYPH[issue.type]}
                   </span>
                   <Link
-                    href={`/issues/${issue.id}`}
+                    href={`/tasks/${issue.id}`}
                     className={`min-w-0 truncate font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline ${
                       status === "wont_do" ? "line-through" : ""
                     }`}
@@ -509,7 +504,7 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
               <td className="hidden px-1.5 py-2 text-right align-middle whitespace-nowrap md:table-cell">
                 {issue.type === "task" && (
                   <Link
-                    href={`/issues/new?parent=${issue.id}`}
+                    href={`/tasks/new?parent=${issue.id}`}
                     title={`Add a subtask to ${issue.title}`}
                     className="rounded-md px-1.5 py-1 text-xs text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
                   >
@@ -523,5 +518,48 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
         );
       })}
     </>
+  );
+}
+
+/** Expand/collapse toggle: a chevron that turns, in a hit area big enough for a thumb. */
+function Disclosure({
+  open,
+  onClick,
+  label,
+  controls,
+  size = "md",
+}: {
+  open: boolean;
+  onClick: () => void;
+  label: string;
+  controls?: string;
+  size?: "md" | "lg";
+}) {
+  const box = size === "lg" ? "h-8 w-8 -ml-2" : "h-7 w-7 -ml-1.5";
+  const icon = size === "lg" ? "h-5 w-5" : "h-4 w-4";
+  return (
+    <button
+      type="button"
+      data-no-row-link
+      onClick={onClick}
+      aria-expanded={open}
+      aria-controls={controls}
+      aria-label={label}
+      title={label}
+      className={`${box} inline-flex shrink-0 items-center justify-center rounded-md text-[var(--muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]`}
+    >
+      <svg
+        viewBox="0 0 20 20"
+        aria-hidden="true"
+        className={`${icon} transition-transform duration-150 ${open ? "rotate-90" : ""}`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M7.5 5l5 5-5 5" />
+      </svg>
+    </button>
   );
 }

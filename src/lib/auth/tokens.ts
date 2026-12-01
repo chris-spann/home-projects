@@ -68,7 +68,7 @@ export function sessionCookieOptions(
 }
 
 /**
- * Only allow same-site relative redirect targets after login ("/issues/1?x=y"), never
+ * Only allow same-site relative redirect targets after login ("/tasks/1?x=y"), never
  * "//evil.com", "/\\evil.com", "https://…" or anything with control characters.
  */
 export function safeNextPath(next: string | null | undefined, fallback = "/"): string {

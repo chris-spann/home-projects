@@ -8,6 +8,7 @@ import { isClosed } from "@/lib/issues-view/filter";
 import { formatDate, isOverdue } from "@/lib/issues-view/format";
 import { OnHoldBadge, PriorityGlyph, ProgressBar } from "./bits";
 import IssueStatusSelect from "./IssueStatusSelect";
+import { itemHref } from "@/lib/routes";
 
 export default function IssueMiniRow({
   issue,
@@ -21,13 +22,13 @@ export default function IssueMiniRow({
   const closed = isClosed(issue.status);
   return (
     <ClickableLi
-      href={`/issues/${issue.id}`}
+      href={itemHref(issue)}
       className={`-mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border-b border-[var(--border)] px-2 py-2 text-sm last:border-0 hover:bg-[var(--accent-soft)]/40 ${
         closed ? "text-[var(--muted)] opacity-60" : ""
       }`}
     >
       <Link
-        href={`/issues/${issue.id}`}
+        href={itemHref(issue)}
         className={`min-w-0 flex-1 basis-48 font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline sm:basis-auto sm:truncate ${closed ? "line-through" : ""}`}
       >
         {issue.title}

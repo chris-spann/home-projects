@@ -12,8 +12,9 @@ const HEADER_NAV = [
 ];
 
 function isActive(pathname: string, href: string) {
-  if (href === "/") return pathname === "/" || pathname.startsWith("/graph");
-  if (href === "/tasks") return pathname === "/tasks" || pathname.startsWith("/issues");
+  if (href === "/")
+    return pathname === "/" || pathname.startsWith("/projects/") || pathname.startsWith("/graph");
+  if (href === "/tasks") return pathname.startsWith("/tasks");
   if (href === "/account") return pathname.startsWith("/account") || pathname.startsWith("/rooms");
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -74,7 +75,7 @@ const TABS = [
       </svg>
     ),
   },
-  { href: "/issues/new", label: "New", icon: null },
+  { href: "/tasks/new", label: "New", icon: null },
   {
     href: "/vendors",
     label: "Pros",
@@ -121,7 +122,7 @@ export function BottomNav() {
     >
       <ul className="grid grid-cols-5 items-end">
         {TABS.map((t) => {
-          if (t.href === "/issues/new") {
+          if (t.href === "/tasks/new") {
             return (
               <li key={t.href} className="flex justify-center">
                 <Link

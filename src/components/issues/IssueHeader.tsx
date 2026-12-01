@@ -5,10 +5,13 @@ import { StatusPicker } from "./IssueStatusSelect";
 import ActionsMenu from "./editor/ActionsMenu";
 import { useIssueEditor } from "./editor/IssueEditor";
 import { PriorityField, REPEAT_PRESETS, TitleField } from "./editor/fields";
+import { itemHref } from "@/lib/routes";
+import type { IssueType } from "@/lib/types";
 
 interface Ref {
   id: string;
   title: string;
+  type?: IssueType;
 }
 
 const chip =
@@ -42,7 +45,10 @@ export default function IssueHeader({
             <span aria-hidden="true" className="text-[var(--border)]">
               /
             </span>
-            <Link href={`/issues/${a.id}`} className="truncate hover:text-[var(--accent)]">
+            <Link
+              href={itemHref({ id: a.id, type: a.type ?? "task" })}
+              className="truncate hover:text-[var(--accent)]"
+            >
               {a.title}
             </Link>
           </span>

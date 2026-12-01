@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     revalidatePath("/", "layout");
     return NextResponse.json(
       {
-        project: { id: project.id, title: project.title, url: `/issues/${project.id}` },
+        project: { id: project.id, title: project.title, url: `/projects/${project.id}` },
         tasks: tasks.map((x) => ({ id: x.id, title: x.title })),
       },
       { status: 201 },

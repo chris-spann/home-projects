@@ -27,7 +27,7 @@ export default function ChildrenSection({
         color={SECTION_COLORS[1]}
         count={items.length ? `${done}/${items.length}` : undefined}
         action={
-          <AddLink href={`/issues/new?type=${childType}&parent=${issue.id}`}>
+          <AddLink href={`/tasks/new?type=${childType}&parent=${issue.id}`}>
             + Add {typeLabel(childType).toLowerCase()}
           </AddLink>
         }

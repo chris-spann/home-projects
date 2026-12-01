@@ -24,6 +24,7 @@ import {
   type IssueFormValues,
 } from "@/lib/issues-view/form";
 import { primaryButton, secondaryButton, typeLabel } from "./bits";
+import { itemHref } from "@/lib/routes";
 
 export type ParentOption = Pick<Issue, "id" | "type" | "title">;
 
@@ -90,7 +91,7 @@ export default function IssueForm({
         setError(res.error);
         return;
       }
-      router.push(`/issues/${res.data.id}`);
+      router.push(itemHref(res.data));
       router.refresh();
     });
   }
@@ -389,9 +390,7 @@ export default function IssueForm({
         </button>
         <button
           type="button"
-          onClick={() =>
-            router.push(isEdit ? `/issues/${issue.id}` : v.type === "epic" ? "/" : "/tasks")
-          }
+          onClick={() => router.push(isEdit ? itemHref(issue) : v.type === "epic" ? "/" : "/tasks")}
           className={secondaryButton}
         >
           Cancel

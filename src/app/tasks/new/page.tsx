@@ -4,6 +4,7 @@ import { ISSUE_TYPES, type IssueType } from "@/lib/types";
 import { childTypeFor } from "@/lib/issues-view/form";
 import IssueForm from "@/components/issues/IssueForm";
 import { typeLabel } from "@/components/issues/bits";
+import { itemHref } from "@/lib/routes";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export default async function NewIssuePage({
     <div>
       {parent && (
         <nav className="mb-2 text-xs text-[var(--muted)]">
-          <Link href={`/issues/${parent.id}`} className="hover:text-[var(--accent)]">
+          <Link href={itemHref(parent)} className="hover:text-[var(--accent)]">
             {parent.title}
           </Link>{" "}
           /

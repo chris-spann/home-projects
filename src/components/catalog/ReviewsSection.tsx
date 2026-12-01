@@ -304,7 +304,7 @@ export default function ReviewsSection({
                   {r.issueId && r.issueTitle && (
                     <>
                       {" · "}
-                      <a href={`/issues/${r.issueId}`} className="hover:text-[var(--accent)]">
+                      <a href={`/tasks/${r.issueId}`} className="hover:text-[var(--accent)]">
                         {r.issueTitle}
                       </a>
                     </>

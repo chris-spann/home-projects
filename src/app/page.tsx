@@ -20,7 +20,7 @@ export default async function ProjectsPage() {
           </p>
         </div>
         <Link
-          href="/issues/new?type=epic"
+          href="/projects/new"
           className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm text-white hover:opacity-90"
         >
           + New project

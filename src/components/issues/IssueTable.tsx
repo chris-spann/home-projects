@@ -28,6 +28,7 @@ import {
 } from "./bits";
 import ColumnsMenu from "./ColumnsMenu";
 import IssueStatusSelect from "./IssueStatusSelect";
+import { itemHref } from "@/lib/routes";
 
 /** A list row plus the bits of other tasks it displays. Built by the page. */
 export interface IssueRow {
@@ -121,7 +122,7 @@ export default function IssueTable({
         ) : (
           <>
             No tasks yet.{" "}
-            <Link href="/issues/new" className="text-[var(--accent)] underline">
+            <Link href="/tasks/new" className="text-[var(--accent)] underline">
               Add your first one
             </Link>
             .
@@ -142,7 +143,7 @@ export default function IssueTable({
           return (
             <li
               key={i.id}
-              {...rowProps(`/issues/${i.id}`)}
+              {...rowProps(`/tasks/${i.id}`)}
               className={`cursor-pointer px-3 py-3 active:bg-[var(--accent-soft)]/60 ${
                 closed ? "bg-stone-50 text-[var(--muted)] opacity-60" : ""
               }`}
@@ -155,7 +156,7 @@ export default function IssueTable({
                       {parent.title}
                     </div>
                   )}
-                  <Link href={`/issues/${i.id}`} className="mt-0.5 block font-medium">
+                  <Link href={`/tasks/${i.id}`} className="mt-0.5 block font-medium">
                     {i.title}
                     {i.childCount > 0 && (
                       <span className="ml-1.5 font-mono text-[11px] font-normal text-[var(--muted)]">
@@ -221,7 +222,7 @@ export default function IssueTable({
               return (
                 <tr
                   key={i.id}
-                  {...rowProps(`/issues/${i.id}`)}
+                  {...rowProps(`/tasks/${i.id}`)}
                   draggable={draggable}
                   onDragStart={(e) => {
                     if (handleDownId.current !== i.id) {
@@ -320,7 +321,7 @@ function Cell({
         <td className={td}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Link
-              href={`/issues/${i.id}`}
+              href={`/tasks/${i.id}`}
               className="font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline"
             >
               {i.title}
@@ -338,7 +339,7 @@ function Cell({
           </div>
           {parent && (
             <Link
-              href={`/issues/${parent.id}`}
+              href={itemHref(parent)}
               className="mt-0.5 flex items-center gap-1 text-xs text-[var(--muted)] hover:text-[var(--accent)]"
             >
               <TypeGlyph type={parent.type} />

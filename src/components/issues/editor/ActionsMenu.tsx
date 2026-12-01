@@ -8,6 +8,7 @@ import { useConfirm } from "@/components/useConfirm";
 import { childTypeFor } from "@/lib/issues-view/form";
 import { ISSUE_TYPES } from "@/lib/types";
 import { useIssueEditor } from "./IssueEditor";
+import { itemHref } from "@/lib/routes";
 
 /** "⋯" menu: the full edit form (for those who prefer it), add child, map, delete. */
 export default function ActionsMenu({ mapHref }: { mapHref: string }) {
@@ -77,7 +78,7 @@ export default function ActionsMenu({ mapHref }: { mapHref: string }) {
           role="menu"
           className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1 shadow-lg"
         >
-          <Link role="menuitem" href={`/issues/${issue.id}?edit=1`} className={item}>
+          <Link role="menuitem" href={itemHref(issue, "?edit=1")} className={item}>
             <span aria-hidden="true" className="w-4 text-center">
               ✎
             </span>{" "}
@@ -86,7 +87,7 @@ export default function ActionsMenu({ mapHref }: { mapHref: string }) {
           {childType && (
             <Link
               role="menuitem"
-              href={`/issues/new?type=${childType}&parent=${issue.id}`}
+              href={`/tasks/new?type=${childType}&parent=${issue.id}`}
               className={item}
             >
               <span aria-hidden="true" className="w-4 text-center">

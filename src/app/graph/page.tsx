@@ -52,7 +52,7 @@ export default async function GraphPage({
           </ul>
           {!hasWork && (
             <p className="mt-3 text-sm">
-              <Link href="/issues/new" className="text-[var(--accent)] underline">
+              <Link href="/tasks/new" className="text-[var(--accent)] underline">
                 Create your first task
               </Link>{" "}
               to get started.

@@ -42,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <HeaderNav />
                   </span>
                   <Link
-                    href="/issues/new"
+                    href="/tasks/new"
                     className="hidden rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm whitespace-nowrap text-white hover:opacity-90 md:inline-block"
                   >
                     + New

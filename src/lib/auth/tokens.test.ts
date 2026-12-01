@@ -94,7 +94,7 @@ describe("cookie options", () => {
 
 describe("safeNextPath", () => {
   it.each([
-    ["/issues/abc", "/issues/abc"],
+    ["/tasks/abc", "/tasks/abc"],
     ["/?status=todo&room=1", "/?status=todo&room=1"],
     ["/graph#x", "/graph#x"],
   ])("keeps relative path %s", (input, expected) => {

@@ -265,7 +265,7 @@ function GraphCanvas({
     (event, node) => {
       // Clicking a handle is the start of a connection, not "open this task".
       if ((event.target as HTMLElement).closest(".react-flow__handle")) return;
-      router.push(`/issues/${node.id}`);
+      router.push(`/tasks/${node.id}`);
     },
     [router],
   );

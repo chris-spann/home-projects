@@ -50,7 +50,8 @@ function firstIssue(err: z.ZodError): string {
 }
 
 function revalidateIssue() {
-  revalidatePath("/issues/[id]", "page");
+  revalidatePath("/tasks/[id]", "page");
+  revalidatePath("/projects/[id]", "page");
 }
 
 /** Returns a URL the browser PUTs the file to (with header Content-Type = contentType). */

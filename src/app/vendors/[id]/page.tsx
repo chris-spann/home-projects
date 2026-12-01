@@ -177,7 +177,7 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
                       className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--accent-soft)]/40"
                     >
                       <td className="px-3 py-2 align-middle">
-                        <Link href={`/issues/${q.issueId}`} className="hover:text-[var(--accent)]">
+                        <Link href={`/tasks/${q.issueId}`} className="hover:text-[var(--accent)]">
                           {issue ? (
                             <>
                               <span className="font-medium">{issue.title}</span>
@@ -234,7 +234,7 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
                   {STATUS_LABEL[i.status]}
                 </span>
                 <Link
-                  href={`/issues/${i.id}`}
+                  href={`/tasks/${i.id}`}
                   className="min-w-0 flex-1 truncate font-medium hover:text-[var(--accent)]"
                 >
                   {i.title}

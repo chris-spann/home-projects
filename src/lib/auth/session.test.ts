@@ -96,9 +96,9 @@ describe("sessions", () => {
   });
 
   it("requireUser redirects to /login with the requested path", async () => {
-    requestHeaders.set("x-hp-pathname", "/issues/123?tab=photos");
+    requestHeaders.set("x-hp-pathname", "/tasks/123?tab=photos");
     await expect(requireUser()).rejects.toMatchObject({
-      url: "/login?next=%2Fissues%2F123%3Ftab%3Dphotos",
+      url: "/login?next=%2Ftasks%2F123%3Ftab%3Dphotos",
     });
     await startSession(userId);
     await expect(requireUser()).resolves.toMatchObject({ id: userId });

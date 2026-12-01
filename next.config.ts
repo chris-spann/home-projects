@@ -6,7 +6,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/projects", destination: "/", permanent: false },
-      { source: "/tasks/:id", destination: "/issues/:id", permanent: false },
+      // Task pages moved from /issues/… to /tasks/…
+      { source: "/issues/:path*", destination: "/tasks/:path*", permanent: false },
     ];
   },
 };
