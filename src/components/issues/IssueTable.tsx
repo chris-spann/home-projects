@@ -24,7 +24,11 @@ import {
   PriorityGlyph,
   PriorityLabel,
   ProgressBar,
+  TABLE_HEAD_ROW,
+  TD,
+  TH,
   TypeGlyph,
+  closedRow,
 } from "./bits";
 import ColumnsMenu from "./ColumnsMenu";
 import IssueStatusSelect from "./IssueStatusSelect";
@@ -38,8 +42,8 @@ export interface IssueRow {
   parent: { id: string; title: string; type: IssueWithMeta["type"] } | null;
 }
 
-const th = "px-1.5 py-2";
-const td = "px-1.5 py-2 align-middle";
+const th = TH;
+const td = TD;
 
 export default function IssueTable({
   rows,
@@ -144,9 +148,7 @@ export default function IssueTable({
             <li
               key={i.id}
               {...rowProps(`/tasks/${i.id}`)}
-              className={`cursor-pointer px-3 py-3 active:bg-[var(--accent-soft)]/60 ${
-                closed ? "bg-stone-50 text-[var(--muted)] opacity-60" : ""
-              }`}
+              className={`cursor-pointer px-3 py-3 active:bg-[var(--accent-soft)]/60 ${closedRow(i.status)}`}
             >
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
@@ -199,7 +201,7 @@ export default function IssueTable({
       <div className="hidden overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--surface)] md:block">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-[var(--border)] text-left text-xs tracking-wide text-[var(--muted)] uppercase">
+            <tr className={TABLE_HEAD_ROW}>
               {draggable && <th className={`w-12 ${th}`}>Rank</th>}
               {cols.map((c) => (
                 <th key={c.id} className={`${th} ${c.align === "right" ? "text-right" : ""}`}>
@@ -217,7 +219,6 @@ export default function IssueTable({
           </thead>
           <tbody>
             {shown.map(({ issue: i, blockers, parent }, idx) => {
-              const closed = isClosed(i.status);
               const overdue = isOverdue(i, today);
               return (
                 <tr
@@ -254,9 +255,9 @@ export default function IssueTable({
                     setDropTargetId(null);
                     if (draggedId) drop(draggedId, i.id);
                   }}
-                  className={`cursor-pointer border-b border-[var(--border)] last:border-0 hover:bg-[var(--accent-soft)]/40 ${
-                    closed ? "bg-stone-50 text-[var(--muted)] opacity-60" : ""
-                  } ${draggingId === i.id ? "opacity-40" : ""} ${
+                  className={`cursor-pointer border-b border-[var(--border)] last:border-0 hover:bg-[var(--accent-soft)]/40 ${closedRow(
+                    i.status,
+                  )} ${draggingId === i.id ? "opacity-40" : ""} ${
                     dropTargetId === i.id
                       ? "outline-2 -outline-offset-2 outline-[var(--accent)] outline-solid"
                       : ""
@@ -322,7 +323,9 @@ function Cell({
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <Link
               href={`/tasks/${i.id}`}
-              className="font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline"
+              className={`font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline ${
+                i.status === "wont_do" ? "line-through" : ""
+              }`}
             >
               {i.title}
             </Link>
@@ -357,9 +360,7 @@ function Cell({
     case "progress":
       return (
         <td className={`${td} w-32`}>
-          {i.status === "wont_do" || i.progressPct === 0 ? (
-            <span className="text-[var(--muted)]">—</span>
-          ) : (
+          {i.status !== "wont_do" && i.progressPct > 0 && (
             <ProgressBar pct={i.progressPct} className="w-28" />
           )}
         </td>
@@ -370,14 +371,15 @@ function Cell({
           <PriorityLabel priority={i.priority} />
         </td>
       );
+    // Empty values stay blank: a column of dashes is noise.
     case "room":
-      return <td className={muted}>{i.roomName ?? "—"}</td>;
+      return <td className={muted}>{i.roomName}</td>;
     case "assignee":
-      return <td className={muted}>{i.assigneeName ?? "—"}</td>;
+      return <td className={muted}>{i.assigneeName}</td>;
     case "contractor":
-      return <td className={muted}>{i.vendorName ?? "—"}</td>;
+      return <td className={muted}>{i.vendorName}</td>;
     case "start":
-      return <td className={muted}>{formatDate(i.startDate, today)}</td>;
+      return <td className={muted}>{i.startDate && formatDate(i.startDate, today)}</td>;
     case "due":
       return (
         <td
@@ -386,16 +388,20 @@ function Cell({
           }`}
           title={overdue ? "Overdue" : undefined}
         >
-          {formatDate(i.dueDate, today)}
+          {i.dueDate && formatDate(i.dueDate, today)}
         </td>
       );
     case "est":
       return (
-        <td className={`${td} text-right whitespace-nowrap`}>{formatCents(i.estCostCents)}</td>
+        <td className={`${td} text-right whitespace-nowrap tabular-nums`}>
+          {i.estCostCents != null && formatCents(i.estCostCents)}
+        </td>
       );
     case "actual":
       return (
-        <td className={`${td} text-right whitespace-nowrap`}>{formatCents(i.actualCostCents)}</td>
+        <td className={`${td} text-right whitespace-nowrap tabular-nums`}>
+          {i.actualCostCents != null && formatCents(i.actualCostCents)}
+        </td>
       );
     case "updated":
       return <td className={muted}>{formatDate(i.updatedAt.slice(0, 10), today)}</td>;

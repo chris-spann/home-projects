@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { updateIssueAction } from "@/app/actions/issues";
 import { useRowLink } from "@/components/useRowLink";
 import type { IssueStatus, IssueWithMeta } from "@/lib/types";
-import { BLOCKED_BADGE, ON_HOLD_BADGE, TYPE_GLYPH, formatCents } from "@/lib/ui";
+import { BLOCKED_BADGE, ON_HOLD_BADGE, formatCents } from "@/lib/ui";
 import {
   expandableIds,
   isClosed,
@@ -24,7 +24,15 @@ import {
 import SectionHeader from "./SectionHeader";
 import StatusSelect from "./StatusSelect";
 import ProgressBar from "./ProgressBar";
-import { ProgressBar as MiniProgress, PriorityLabel } from "@/components/issues/bits";
+import {
+  ProgressBar as MiniProgress,
+  PriorityLabel,
+  TABLE_HEAD_ROW,
+  TD,
+  TH,
+  closedRow,
+  toolbarButton,
+} from "@/components/issues/bits";
 
 type StatusOverrides = Record<string, IssueStatus>;
 
@@ -119,18 +127,10 @@ export default function ProjectsView({
       ) : (
         <>
           <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={expandAll}
-              className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs hover:bg-[var(--bg)]"
-            >
+            <button type="button" onClick={expandAll} className={toolbarButton}>
               Expand all
             </button>
-            <button
-              type="button"
-              onClick={collapseAll}
-              className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs hover:bg-[var(--bg)]"
-            >
+            <button type="button" onClick={collapseAll} className={toolbarButton}>
               Collapse all
             </button>
           </div>
@@ -163,10 +163,15 @@ function SummaryStrip({ summary }: { summary: ProjectsSummary }) {
   });
   return (
     <div className="grid grid-cols-2 divide-[var(--border)] rounded-xl border border-[var(--border)] bg-[var(--surface)] sm:grid-cols-4 sm:divide-x">
-      <Tile label="Total estimated" value={budget.est} />
       <Tile
-        label="Total actual"
-        value={budget.actual}
+        label="Total estimated"
+        value={summary.estCents ? budget.est : null}
+        empty="No estimates yet"
+      />
+      <Tile
+        label="Total spent"
+        value={summary.actualCents ? budget.actual : null}
+        empty="Nothing spent yet"
         note={
           budget.tone !== "none" ? (
             <span className={VARIANCE_CLASS[budget.tone]}>{budget.variance}</span>
@@ -186,18 +191,25 @@ function SummaryStrip({ summary }: { summary: ProjectsSummary }) {
 function Tile({
   label,
   value,
+  empty,
   note,
   valueClass = "",
 }: {
   label: string;
-  value: string;
+  /** null shows `empty` in quiet text instead. */
+  value: string | null;
+  empty?: string;
   note?: React.ReactNode;
   valueClass?: string;
 }) {
   return (
     <div className="px-4 py-3">
       <div className="eyebrow">{label}</div>
-      <div className={`mt-1 text-2xl font-semibold tracking-tight ${valueClass}`}>{value}</div>
+      {value === null ? (
+        <div className="mt-1 flex h-8 items-center text-sm text-[var(--muted)]">{empty}</div>
+      ) : (
+        <div className={`mt-1 text-2xl font-semibold tracking-tight ${valueClass}`}>{value}</div>
+      )}
       {note && <div className="text-xs">{note}</div>}
     </div>
   );
@@ -258,7 +270,7 @@ function ProjectSection({
         }
       />
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-3 border-b border-[var(--border)] px-4 py-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-3 border-b border-[var(--border)] px-4 py-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
         <Stat label="Status">
           {epic && epicStatus ? (
             <StatusSelect
@@ -280,26 +292,24 @@ function ProjectSection({
           />
         </Stat>
         <Stat label="Budget">
-          <span>{budget.est}</span>
-          <span className="text-[var(--muted)]"> est · </span>
-          <span>{budget.actual}</span>
-          <span className="text-[var(--muted)]"> actual</span>
-        </Stat>
-        <Stat label="Variance">
-          <span className={VARIANCE_CLASS[budget.tone]}>{budget.variance}</span>
+          <BudgetSummary rollup={stats.rollup} tone={budget.tone} variance={budget.variance} />
         </Stat>
         <Stat label="Due">
-          <span className={DUE_CLASS[due]}>
-            {formatDate(epic?.dueDate, rows.today)}
-            {due === "overdue" && " · overdue"}
-          </span>
+          {epic?.dueDate ? (
+            <span className={DUE_CLASS[due]}>
+              {formatDate(epic.dueDate, rows.today)}
+              {due === "overdue" && " · overdue"}
+            </span>
+          ) : (
+            <span className="text-[var(--muted)]">No due date</span>
+          )}
         </Stat>
         <Stat label="Blocked">
           <span className="flex flex-wrap items-center gap-1">
             {stats.blocked > 0 ? (
               <Badge className={BLOCKED_BADGE}>{stats.blocked} blocked</Badge>
             ) : (
-              <span className="text-[var(--muted)]">—</span>
+              stats.onHold === 0 && <span className="text-[var(--muted)]">Nothing blocked</span>
             )}
             {stats.onHold > 0 && <Badge className={ON_HOLD_BADGE}>{stats.onHold} on hold</Badge>}
           </span>
@@ -312,18 +322,21 @@ function ProjectSection({
             <p className="px-4 py-4 text-sm text-[var(--muted)]">No tasks yet.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full text-sm md:table-fixed">
                 <thead>
-                  <tr className="border-b border-[var(--border)] text-left text-xs tracking-wide text-[var(--muted)] uppercase">
-                    <th className="px-3 py-2">Task</th>
-                    <th className="px-1.5 py-2">Status</th>
-                    <th className="hidden px-1.5 py-2 md:table-cell">Progress</th>
-                    <th className="hidden px-1.5 py-2 md:table-cell">Priority</th>
-                    <th className="hidden px-1.5 py-2 md:table-cell">Assignee</th>
-                    <th className="hidden px-1.5 py-2 text-right md:table-cell">Est.</th>
-                    <th className="hidden px-1.5 py-2 text-right md:table-cell">Actual</th>
-                    <th className="hidden px-1.5 py-2 md:table-cell">Due</th>
-                    <th className="hidden w-20 px-1.5 py-2 md:table-cell"></th>
+                  {/* Same columns, order and look as the Tasks list. */}
+                  <tr className={TABLE_HEAD_ROW}>
+                    <th className={TH}>Task</th>
+                    <th className={`w-32 ${TH}`}>Status</th>
+                    <th className={`hidden w-32 md:table-cell ${TH}`}>Progress</th>
+                    <th className={`hidden w-28 md:table-cell ${TH}`}>Priority</th>
+                    <th className={`hidden w-28 md:table-cell ${TH}`}>Assignee</th>
+                    <th className={`hidden w-24 md:table-cell ${TH}`}>Due</th>
+                    <th className={`hidden w-24 text-right md:table-cell ${TH}`}>Est.</th>
+                    <th className={`hidden w-24 text-right md:table-cell ${TH}`}>Actual</th>
+                    <th className={`hidden w-24 md:table-cell ${TH}`}>
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -398,13 +411,13 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
           <Fragment key={issue.id}>
             <tr
               {...rowProps(`/tasks/${issue.id}`)}
-              className={`cursor-pointer border-b border-[var(--border)] last:border-0 hover:bg-[var(--accent-soft)]/40 ${
-                closed ? "text-[var(--muted)]" : ""
-              }`}
+              className={`group/row cursor-pointer border-b border-[var(--border)] last:border-0 hover:bg-[var(--accent-soft)]/40 ${closedRow(
+                status,
+              )}`}
             >
-              <td className="px-3 py-2 align-middle">
+              <td className={TD}>
                 <div
-                  className="flex min-w-0 items-center gap-1.5 md:min-w-64"
+                  className="flex min-w-0 items-center gap-1.5"
                   style={{ paddingLeft: `${n.depth * 1.25}rem` }}
                 >
                   {hasKids ? (
@@ -416,41 +429,41 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
                   ) : (
                     <span className="w-7 shrink-0" aria-hidden="true" />
                   )}
-                  <span className="shrink-0 text-xs text-[var(--muted)]" title={issue.type}>
-                    {TYPE_GLYPH[issue.type]}
-                  </span>
-                  <Link
-                    href={`/tasks/${issue.id}`}
-                    className={`min-w-0 truncate font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline ${
-                      status === "wont_do" ? "line-through" : ""
-                    }`}
-                  >
-                    {issue.title}
-                  </Link>
-                  {issue.blocked && !closed && (
-                    <Badge
-                      className={BLOCKED_BADGE}
-                      title={`Waiting on ${blockers} open task${blockers === 1 ? "" : "s"}`}
+                  {/* Wraps like the Tasks list instead of cutting titles off. */}
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                    <Link
+                      href={`/tasks/${issue.id}`}
+                      className={`min-w-0 font-medium underline-offset-2 hover:text-[var(--accent)] hover:underline ${
+                        status === "wont_do" ? "line-through" : ""
+                      }`}
                     >
-                      Blocked
-                    </Badge>
-                  )}
-                  {issue.onHold && !closed && (
-                    <Badge className={ON_HOLD_BADGE} title={issue.onHoldReason ?? undefined}>
-                      On hold
-                    </Badge>
-                  )}
-                  {issue.childCount > 0 && (
-                    <span
-                      className="shrink-0 font-mono text-[11px] text-[var(--muted)]"
-                      title="Subtasks done"
-                    >
-                      {issue.doneChildCount}/{issue.childCount}
-                    </span>
-                  )}
+                      {issue.title}
+                    </Link>
+                    {issue.blocked && !closed && (
+                      <Badge
+                        className={BLOCKED_BADGE}
+                        title={`Waiting on ${blockers} open task${blockers === 1 ? "" : "s"}`}
+                      >
+                        Blocked
+                      </Badge>
+                    )}
+                    {issue.onHold && !closed && (
+                      <Badge className={ON_HOLD_BADGE} title={issue.onHoldReason ?? undefined}>
+                        On hold
+                      </Badge>
+                    )}
+                    {issue.childCount > 0 && (
+                      <span
+                        className="shrink-0 font-mono text-[11px] text-[var(--muted)]"
+                        title="Subtasks done"
+                      >
+                        {issue.doneChildCount}/{issue.childCount}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </td>
-              <td className="px-1.5 py-2 align-middle">
+              <td className={TD}>
                 <StatusSelect
                   value={status}
                   label={`Status of ${issue.title}`}
@@ -458,38 +471,45 @@ function TreeRows({ nodes, ...rows }: { nodes: TreeNode[] } & RowHandlers) {
                   onChange={(s) => rows.onChangeStatus(issue, s)}
                 />
               </td>
-              <td className="hidden w-32 px-1.5 py-2 align-middle md:table-cell">
-                {status === "done" ? (
-                  <MiniProgress pct={100} />
-                ) : status === "wont_do" || issue.progressPct === 0 ? (
-                  <span className="text-[var(--muted)]">—</span>
-                ) : (
-                  <MiniProgress pct={issue.progressPct} />
+              {/* Empty values stay blank, like the Tasks list. */}
+              <td className={`hidden w-32 md:table-cell ${TD}`}>
+                {status !== "wont_do" && (status === "done" || issue.progressPct > 0) && (
+                  <MiniProgress
+                    pct={status === "done" ? 100 : issue.progressPct}
+                    className="w-28"
+                  />
                 )}
               </td>
-              <td className="hidden px-1.5 py-2 align-middle md:table-cell">
+              <td className={`hidden md:table-cell ${TD}`}>
                 <PriorityLabel priority={issue.priority} />
               </td>
-              <td className="hidden px-1.5 py-2 align-middle whitespace-nowrap text-[var(--muted)] md:table-cell">
-                {issue.assigneeName ?? "—"}
+              <td
+                className={`hidden truncate whitespace-nowrap text-[var(--muted)] md:table-cell ${TD}`}
+                title={issue.assigneeName ?? undefined}
+              >
+                {issue.assigneeName}
               </td>
-              <td className="hidden px-1.5 py-2 text-right align-middle whitespace-nowrap md:table-cell">
-                {formatCents(issue.rollup.estCents || null)}
-              </td>
-              <td className="hidden px-1.5 py-2 text-right align-middle whitespace-nowrap md:table-cell">
-                {formatCents(issue.rollup.actualCents || null)}
+              <td className={`hidden whitespace-nowrap md:table-cell ${TD} ${DUE_CLASS[due]}`}>
+                {issue.dueDate && formatDate(issue.dueDate, rows.today)}
               </td>
               <td
-                className={`hidden px-1.5 py-2 align-middle whitespace-nowrap md:table-cell ${DUE_CLASS[due]}`}
+                className={`hidden text-right whitespace-nowrap tabular-nums md:table-cell ${TD}`}
               >
-                {formatDate(issue.dueDate, rows.today)}
+                {issue.rollup.estCents > 0 && formatCents(issue.rollup.estCents)}
               </td>
-              <td className="hidden px-1.5 py-2 text-right align-middle whitespace-nowrap md:table-cell">
+              <td
+                className={`hidden text-right whitespace-nowrap tabular-nums md:table-cell ${TD}`}
+              >
+                {issue.rollup.actualCents > 0 && formatCents(issue.rollup.actualCents)}
+              </td>
+              <td className={`hidden text-right whitespace-nowrap md:table-cell ${TD}`}>
+                {/* Only on hover (or keyboard focus), so it doesn't repeat down every row. */}
                 {issue.type === "task" && (
                   <Link
                     href={`/tasks/new?parent=${issue.id}`}
                     title={`Add a subtask to ${issue.title}`}
-                    className="rounded-md px-1.5 py-1 text-xs text-[var(--muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+                    aria-label={`Add a subtask to ${issue.title}`}
+                    className="rounded-md px-2 py-1 text-xs font-medium text-[var(--muted)] opacity-0 transition-opacity group-hover/row:opacity-100 hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] focus-visible:opacity-100"
                   >
                     + Subtask
                   </Link>
@@ -544,5 +564,43 @@ function Disclosure({
         <path d="M7.5 5l5 5-5 5" />
       </svg>
     </button>
+  );
+}
+
+/** A project's money in words: what's estimated, what's spent, and how that compares. */
+function BudgetSummary({
+  rollup,
+  tone,
+  variance,
+}: {
+  rollup: { estCents: number; actualCents: number };
+  tone: keyof typeof VARIANCE_CLASS;
+  variance: string;
+}) {
+  const { estCents, actualCents } = rollup;
+  if (!estCents && !actualCents)
+    return <span className="text-[var(--muted)]">No estimate yet</span>;
+  if (!actualCents) {
+    return (
+      <span>
+        <span className="font-medium tabular-nums">{formatCents(estCents)}</span>
+        <span className="text-[var(--muted)]"> estimated</span>
+      </span>
+    );
+  }
+  return (
+    <span className="block">
+      <span className="font-medium tabular-nums">{formatCents(actualCents)}</span>
+      <span className="text-[var(--muted)]"> spent</span>
+      <span className="block text-xs text-[var(--muted)]">
+        {estCents > 0 && <>of {formatCents(estCents)} est.</>}
+        {tone !== "none" && (
+          <>
+            {estCents > 0 && " · "}
+            <span className={VARIANCE_CLASS[tone]}>{variance}</span>
+          </>
+        )}
+      </span>
+    </span>
   );
 }

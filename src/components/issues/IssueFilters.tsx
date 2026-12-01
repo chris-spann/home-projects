@@ -5,6 +5,7 @@ import Link from "next/link";
 import Picker, { Chevron, type PickerOption } from "@/components/ui/Picker";
 import StatusIcon from "@/components/ui/StatusIcon";
 import { useRouter } from "next/navigation";
+import { toolbarButton } from "./bits";
 import {
   ISSUE_STATUSES,
   ISSUE_TYPES,
@@ -27,11 +28,9 @@ import {
 const ALL = "__all__";
 
 const chipClass = (active: boolean) =>
-  `inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap ring-1 ring-inset transition-colors ${
-    active
-      ? "bg-[var(--accent-soft)] font-medium text-[var(--accent)] ring-[var(--accent)]/40"
-      : "bg-[var(--surface)] text-[var(--ink)] ring-[var(--border)] hover:bg-[var(--bg)]"
-  }`;
+  active
+    ? "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm whitespace-nowrap ring-1 ring-inset transition-colors bg-[var(--accent-soft)] font-medium text-[var(--accent)] ring-[var(--accent)]/40"
+    : toolbarButton;
 
 /** One filter: a chip that opens the shared picker. */
 function FilterChip<V extends string>({

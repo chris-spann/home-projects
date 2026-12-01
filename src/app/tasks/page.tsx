@@ -4,6 +4,7 @@ import { ISSUE_COLUMNS_SETTING, parseColumnsSetting } from "@/lib/issues-view/co
 import { applyListFilters, sortIssues } from "@/lib/issues-view/filter";
 import { todayISO } from "@/lib/issues-view/format";
 import { hasActiveFilters, parseListParams } from "@/lib/issues-view/params";
+import PageHeader from "@/components/PageHeader";
 import IssueFilters from "@/components/issues/IssueFilters";
 import IssueTable, { type IssueRow } from "@/components/issues/IssueTable";
 
@@ -41,12 +42,12 @@ export default async function TasksPage({
 
   return (
     <div>
-      <div className="mb-4 flex items-baseline gap-3">
-        <h1 className="text-xl font-semibold">Tasks</h1>
-        <span className="eyebrow">
-          {rows.length} shown · {tasks.length} total
-        </span>
-      </div>
+      <PageHeader
+        title="Tasks"
+        meta={`${rows.length} shown · ${tasks.length} total`}
+        description="Every task and subtask across your projects. Filter, sort, or drag to set the order."
+        action={{ href: "/tasks/new", label: "+ New task" }}
+      />
       <IssueFilters params={params} counts={counts} rooms={rooms} users={users} vendors={vendors} />
       <IssueTable
         rows={tableRows}

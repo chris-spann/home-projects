@@ -167,6 +167,19 @@ export function Card({
   );
 }
 
+/** Secondary toolbar control: matches the filter chips on Tasks. */
+export const toolbarButton =
+  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[var(--surface)] px-3 text-sm whitespace-nowrap text-[var(--ink)] ring-1 ring-[var(--border)] transition-colors ring-inset hover:bg-[var(--bg)]";
+
+/** Table cells on both list pages: same rhythm, with a little more room at the edges. */
+export const TH = "px-2 py-2.5 first:pl-4 last:pr-4";
+export const TD = "px-2 py-2 align-middle first:pl-4 last:pr-4";
+export const TABLE_HEAD_ROW =
+  "border-b border-[var(--border)] text-left text-[11px] font-medium tracking-wide text-[var(--muted)] uppercase";
+/** Finished rows read as finished without fading their controls. */
+export const closedRow = (status: string) =>
+  status === "done" || status === "wont_do" ? "text-[var(--muted)]" : "";
+
 export const primaryButton =
   "rounded-lg bg-[var(--accent)] px-4 py-2 text-sm text-white hover:opacity-90 disabled:opacity-50";
 export const secondaryButton =

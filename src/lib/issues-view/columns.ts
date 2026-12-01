@@ -23,7 +23,7 @@ export interface ColumnDef {
 }
 
 export const COLUMNS: ColumnDef[] = [
-  { id: "title", label: "Title", required: true },
+  { id: "title", label: "Task", required: true },
   { id: "status", label: "Status" },
   { id: "progress", label: "Progress" },
   { id: "priority", label: "Priority" },
