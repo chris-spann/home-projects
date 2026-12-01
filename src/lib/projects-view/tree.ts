@@ -68,6 +68,22 @@ export function compareRank(
   return a.key - b.key;
 }
 
+/** How each project's tasks are listed: soonest due date first, or the manual (drag) order. */
+export type TaskOrder = "due" | "manual";
+
+/** Soonest due date first; undated items sink to the bottom; ties keep the manual order. */
+export function compareDue(
+  a: Pick<IssueWithMeta, "dueDate" | "rank" | "key">,
+  b: Pick<IssueWithMeta, "dueDate" | "rank" | "key">,
+) {
+  if (a.dueDate !== b.dueDate) {
+    if (!a.dueDate) return 1;
+    if (!b.dueDate) return -1;
+    return a.dueDate < b.dueDate ? -1 : 1;
+  }
+  return compareRank(a, b);
+}
+
 const emptyRollup = (): CostRollup => ({ estCents: 0, actualCents: 0, varianceCents: 0 });
 
 function addRollup(into: CostRollup, r: CostRollup) {
@@ -117,9 +133,15 @@ function statsFor(nodes: TreeNode[], rollup: CostRollup): GroupStats {
 /**
  * Builds one group per epic plus a trailing "No project" group for top-level tasks
  * and orphans (issues whose parent isn't in the list). Open epics come first in rank
- * order, then closed ones; children are rank-ordered at every level.
+ * order, then closed ones. Each group's top-level tasks follow `taskOrder` (by due date,
+ * or rank); subtasks are rank-ordered.
  */
-export function buildProjectTree(issues: IssueWithMeta[], rooms: Room[] = []): ProjectTree {
+export function buildProjectTree(
+  issues: IssueWithMeta[],
+  rooms: Room[] = [],
+  { taskOrder = "manual" }: { taskOrder?: TaskOrder } = {},
+): ProjectTree {
+  const compareTasks = taskOrder === "due" ? compareDue : compareRank;
   const byId = new Map(issues.map((i) => [i.id, i]));
   const childrenOf = new Map<string, IssueWithMeta[]>();
   const roots: IssueWithMeta[] = [];
@@ -160,7 +182,7 @@ export function buildProjectTree(issues: IssueWithMeta[], rooms: Room[] = []): P
     placed.add(epic.id);
     const nodes = (childrenOf.get(epic.id) ?? [])
       .filter((c) => !placed.has(c.id))
-      .sort(compareRank)
+      .sort(compareTasks)
       .map((c) => build(c, 0));
     return {
       id: epic.id,
@@ -172,7 +194,10 @@ export function buildProjectTree(issues: IssueWithMeta[], rooms: Room[] = []): P
     };
   });
 
-  const looseNodes = loose.filter((r) => !placed.has(r.id)).map((r) => build(r, 0));
+  const looseNodes = loose
+    .filter((r) => !placed.has(r.id))
+    .sort(compareTasks)
+    .map((r) => build(r, 0));
   // Anything still unplaced sits on a parent cycle; surface it rather than drop it.
   for (const issue of [...issues].sort(compareRank)) {
     if (!placed.has(issue.id)) looseNodes.push(build(issue, 0));

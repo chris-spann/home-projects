@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { IssueWithMeta } from "@/lib/types";
 import { SECTION_COLORS } from "@/lib/ui";
-import { NO_PROJECT_ID, buildProjectTree, compareRank, expandableIds, type TreeNode } from "./tree";
+import {
+  NO_PROJECT_ID,
+  buildProjectTree,
+  compareDue,
+  compareRank,
+  expandableIds,
+  type TreeNode,
+} from "./tree";
 
 let nextKey = 1;
 function issue(over: Partial<IssueWithMeta> & { id: string }): IssueWithMeta {
@@ -226,5 +233,50 @@ describe("expandableIds", () => {
       issue({ id: "leaf", parentId: "e" }),
     ]);
     expect(expandableIds(groups)).toEqual(["t"]);
+  });
+});
+
+describe("task order", () => {
+  const data = () => [
+    issue({ id: "yard", type: "epic", rank: "a0" }),
+    issue({ id: "seed", parentId: "yard", rank: "a1", dueDate: "2027-10-31" }),
+    issue({ id: "undated", parentId: "yard", rank: "a2", dueDate: null }),
+    issue({ id: "gutters", parentId: "yard", rank: "a3", dueDate: "2026-12-15" }),
+    issue({ id: "leaves", parentId: "yard", rank: "a4", dueDate: "2026-12-20" }),
+    issue({ id: "sketch", parentId: "yard", rank: "a5", dueDate: "2026-12-20" }),
+    // Subtasks stay in manual order whatever the task order is.
+    issue({ id: "s-late", type: "subtask", parentId: "seed", rank: "b0", dueDate: "2027-12-01" }),
+    issue({ id: "s-early", type: "subtask", parentId: "seed", rank: "b1", dueDate: "2027-01-01" }),
+    // Loose tasks (No project) follow the same order.
+    issue({ id: "loose-late", rank: "c0", dueDate: "2027-05-01" }),
+    issue({ id: "loose-early", rank: "c1", dueDate: "2027-01-01" }),
+  ];
+
+  it("by due date: soonest first, undated last, ties in manual order; subtasks unchanged", () => {
+    const { groups } = buildProjectTree(data(), [], { taskOrder: "due" });
+    expect(ids(groups[0].nodes)).toEqual(["gutters", "leaves", "sketch", "seed", "undated"]);
+    expect(ids(groups[0].nodes.find((n) => n.issue.id === "seed")!.children)).toEqual([
+      "s-late",
+      "s-early",
+    ]);
+    expect(groups[1].id).toBe(NO_PROJECT_ID);
+    expect(ids(groups[1].nodes)).toEqual(["loose-early", "loose-late"]);
+  });
+
+  it("manual (the default) keeps rank order", () => {
+    for (const tree of [
+      buildProjectTree(data()),
+      buildProjectTree(data(), [], { taskOrder: "manual" }),
+    ]) {
+      expect(ids(tree.groups[0].nodes)).toEqual(["seed", "undated", "gutters", "leaves", "sketch"]);
+      expect(ids(tree.groups[1].nodes)).toEqual(["loose-late", "loose-early"]);
+    }
+  });
+
+  it("compareDue sorts dated before undated and falls back to rank, then key", () => {
+    const a = issue({ id: "a", dueDate: "2027-01-01", rank: "z" });
+    const b = issue({ id: "b", dueDate: null, rank: "a" });
+    const c = issue({ id: "c", dueDate: "2027-01-01", rank: "a" });
+    expect([a, b, c].sort(compareDue).map((i) => i.id)).toEqual(["c", "a", "b"]);
   });
 });

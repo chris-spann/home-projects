@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { updateIssueAction } from "@/app/actions/issues";
 import { useRowLink } from "@/components/useRowLink";
 import { itemHref } from "@/lib/routes";
+import OrderSwitch from "@/components/issues/OrderSwitch";
 import type { IssueStatus, IssueWithMeta } from "@/lib/types";
 import { BLOCKED_BADGE, ON_HOLD_BADGE, formatCents } from "@/lib/ui";
 import {
@@ -13,6 +14,7 @@ import {
   isClosed,
   type ProjectGroup,
   type ProjectsSummary,
+  type TaskOrder,
   type TreeNode,
 } from "@/lib/projects-view/tree";
 import {
@@ -41,11 +43,14 @@ export default function ProjectsView({
   groups,
   summary,
   today,
+  order = "due",
 }: {
   groups: ProjectGroup[];
   summary: ProjectsSummary;
   /** Server's local date ("YYYY-MM-DD"), so server and client agree on what's overdue. */
   today: string;
+  /** How each project's tasks are listed (the groups arrive already in this order). */
+  order?: TaskOrder;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -128,6 +133,10 @@ export default function ProjectsView({
       ) : (
         <>
           <div className="flex items-center justify-end gap-2">
+            <OrderSwitch
+              order={{ current: order, dueHref: "/", manualHref: "/?order=manual" }}
+              className="mr-auto"
+            />
             <button type="button" onClick={expandAll} className={toolbarButton}>
               Expand all
             </button>
