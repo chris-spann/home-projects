@@ -58,6 +58,7 @@ export const vendors = pgTable("vendors", {
   email: text("email"),
   website: text("website"),
   notes: text("notes"),
+  preferredContact: text("preferred_contact").$type<"call" | "text" | "email" | "website">(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

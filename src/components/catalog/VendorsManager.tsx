@@ -100,6 +100,11 @@ export default function VendorsManager({ initialVendors }: { initialVendors: Ven
                     >
                       {v.name}
                     </Link>
+                    {v.preferredContact && (
+                      <div className="text-xs text-[var(--muted)]">
+                        Prefers {v.preferredContact === "call" ? "a call" : v.preferredContact}
+                      </div>
+                    )}
                   </td>
                   <td className="px-1.5 py-2 align-middle text-[var(--muted)]">{v.trade || "—"}</td>
                   <td className="px-1.5 py-2 align-middle whitespace-nowrap">

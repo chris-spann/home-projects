@@ -15,7 +15,8 @@ import { parse, runAction } from "@/lib/repo/action-support";
 import type { Quote, QuoteStatus, Room, Vendor } from "@/lib/types";
 import type { ActionResult } from "./result";
 
-type VendorInput = Omit<Vendor, "id">;
+type VendorInput = Omit<Vendor, "id" | "preferredContact"> &
+  Partial<Pick<Vendor, "preferredContact">>;
 
 export async function createRoomAction(input: {
   name: string;
@@ -51,6 +52,7 @@ export async function createVendorAction(input: VendorInput): Promise<ActionResu
       email: v.email ?? null,
       website: v.website ?? null,
       notes: v.notes ?? null,
+      preferredContact: v.preferredContact ?? null,
     });
   });
 }

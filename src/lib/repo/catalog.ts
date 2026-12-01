@@ -108,9 +108,11 @@ export async function deleteRoom(id: string): Promise<void> {
 
 // ---- Vendors ----
 
-type VendorInput = Omit<Vendor, "id">;
+// preferredContact is optional so older callers (and the seed) needn't pass it.
+type VendorInput = Omit<Vendor, "id" | "preferredContact"> &
+  Partial<Pick<Vendor, "preferredContact">>;
 
-function cleanVendor(v: VendorInput): VendorInput {
+function cleanVendor(v: VendorInput): Omit<Vendor, "id"> {
   return {
     name: requireName(v.name, "Vendor"),
     trade: optText(v.trade),
@@ -118,6 +120,7 @@ function cleanVendor(v: VendorInput): VendorInput {
     email: optText(v.email),
     website: optText(v.website),
     notes: optText(v.notes),
+    preferredContact: v.preferredContact ?? null,
   };
 }
 
@@ -161,7 +164,15 @@ export async function updateVendor(id: string, patch: Partial<VendorInput>): Pro
   if (!row) throw new NotFoundError("Vendor not found");
   const current = toVendor(row);
   const merged = { ...current } as VendorInput & { id: string };
-  for (const k of ["name", "trade", "phone", "email", "website", "notes"] as const) {
+  for (const k of [
+    "name",
+    "trade",
+    "phone",
+    "email",
+    "website",
+    "notes",
+    "preferredContact",
+  ] as const) {
     const v = patch[k];
     if (v !== undefined) (merged as Record<string, unknown>)[k] = v;
   }

@@ -47,6 +47,7 @@ const vendorInput = (name: string, over: Partial<Vendor> = {}): Omit<Vendor, "id
   email: null,
   website: null,
   notes: null,
+  preferredContact: null,
   ...over,
 });
 
@@ -100,6 +101,21 @@ describe("vendors", () => {
     expect(got.quotes.map((q) => q.amountCents)).toEqual([150_000]);
     expect(got.issues.map((i) => i.title)).toEqual(["Panel"]);
     expect(await getVendor("junk")).toBeNull();
+  });
+
+  it("stores a preferred contact method, keeps it through other edits, and clears it", async () => {
+    const v = await createVendor(vendorInput("Ace", { phone: "555", preferredContact: "text" }));
+    expect(v.preferredContact).toBe("text");
+    expect((await updateVendor(v.id, { trade: "Plumber" })).preferredContact).toBe("text");
+    expect((await getVendor(v.id))!.vendor.preferredContact).toBe("text");
+    expect((await updateVendor(v.id, { preferredContact: "email" })).preferredContact).toBe(
+      "email",
+    );
+    expect((await updateVendor(v.id, { preferredContact: null })).preferredContact).toBeNull();
+    // Callers that don't know about the field still work.
+    const { preferredContact: _p, ...legacy } = vendorInput("Old");
+    void _p;
+    expect((await createVendor(legacy)).preferredContact).toBeNull();
   });
 
   it("clears vendorId and deletes quotes on delete", async () => {

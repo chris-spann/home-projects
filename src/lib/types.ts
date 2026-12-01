@@ -67,6 +67,14 @@ export interface Room {
   color: string | null;
 }
 
+export const CONTACT_METHODS = [
+  { value: "call", label: "Call" },
+  { value: "text", label: "Text" },
+  { value: "email", label: "Email" },
+  { value: "website", label: "Website" },
+] as const;
+export type ContactMethod = (typeof CONTACT_METHODS)[number]["value"];
+
 export interface Vendor {
   id: string;
   name: string;
@@ -75,6 +83,8 @@ export interface Vendor {
   email: string | null;
   website: string | null;
   notes: string | null;
+  /** How they'd like to be reached; null = no preference. */
+  preferredContact: ContactMethod | null;
 }
 
 export interface Issue {

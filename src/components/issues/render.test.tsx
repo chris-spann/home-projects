@@ -178,6 +178,7 @@ describe("issues components render", () => {
               {
                 id: "v",
                 name: "Ace",
+                preferredContact: null,
                 trade: null,
                 phone: null,
                 email: null,

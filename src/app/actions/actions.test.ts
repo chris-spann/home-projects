@@ -127,6 +127,15 @@ describe("catalog actions", () => {
       ok: false,
       error: "Email must be a valid address",
     });
+    expect(
+      await updateVendorAction(v.data.id, {
+        preferredContact: "fax" as unknown as "call",
+      }),
+    ).toEqual({ ok: false, error: "Pick call, text, email or website" });
+    expect(await updateVendorAction(v.data.id, { preferredContact: "call" })).toMatchObject({
+      ok: true,
+      data: { preferredContact: "call" },
+    });
     expect(await updateVendorAction(v.data.id, { phone: "555" })).toMatchObject({
       ok: true,
       data: { trade: "Electrician", phone: "555" },

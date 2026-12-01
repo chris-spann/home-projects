@@ -88,6 +88,7 @@ export function toVendor(r: typeof t.vendors.$inferSelect): Vendor {
     email: r.email,
     website: r.website,
     notes: r.notes,
+    preferredContact: r.preferredContact ?? null,
   };
 }
 

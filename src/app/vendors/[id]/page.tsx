@@ -6,7 +6,7 @@ import NotesSection from "@/components/issues/NotesSection";
 import { summarize } from "@/lib/repo/reviews";
 import ReviewsSection from "@/components/catalog/ReviewsSection";
 import Stars from "@/components/ui/Stars";
-import { ISSUE_STATUSES } from "@/lib/types";
+import { CONTACT_METHODS, ISSUE_STATUSES, type Vendor } from "@/lib/types";
 import { BLOCKED_BADGE, SECTION_COLORS, STATUS_COLOR, formatCents } from "@/lib/ui";
 import { vendorStats } from "@/lib/projects-view/catalog";
 import { formatDate, telHref, todayIso, websiteHref } from "@/lib/projects-view/format";
@@ -58,6 +58,9 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
 
       <div className="grid gap-6 md:grid-cols-3">
         <div className="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 md:col-span-1">
+          <Field label="Preferred contact">
+            <PreferredContact vendor={vendor} />
+          </Field>
           <Field label="Phone">
             {vendor.phone ? (
               <a href={telHref(vendor.phone)} className="text-[var(--accent)] hover:underline">
@@ -255,6 +258,45 @@ export default async function VendorPage({ params }: { params: Promise<{ id: str
         )}
       </section>
     </div>
+  );
+}
+
+/** The preferred method as a one-tap button, or a nudge if the detail it needs is missing. */
+function PreferredContact({ vendor }: { vendor: Vendor }) {
+  const m = vendor.preferredContact;
+  if (!m) return <span className="text-[var(--muted)]">No preference</span>;
+  const label = CONTACT_METHODS.find((c) => c.value === m)!.label;
+  const href =
+    m === "call" && vendor.phone
+      ? telHref(vendor.phone)
+      : m === "text" && vendor.phone
+        ? `sms:${vendor.phone.replace(/[^\d+]/g, "")}`
+        : m === "email" && vendor.email
+          ? `mailto:${vendor.email}`
+          : m === "website" && vendor.website
+            ? websiteHref(vendor.website)
+            : null;
+  if (!href)
+    return (
+      <span>
+        {label}{" "}
+        <span className="text-xs text-[var(--muted)]">
+          (no {m === "email" ? "email" : m === "website" ? "website" : "phone number"} saved)
+        </span>
+      </span>
+    );
+  return (
+    <a
+      href={href}
+      {...(m === "website" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-medium text-white hover:opacity-90"
+    >
+      {m === "call" || m === "text"
+        ? `${label} ${vendor.phone}`
+        : m === "email"
+          ? "Send an email"
+          : "Visit website ↗"}
+    </a>
   );
 }
 

@@ -98,6 +98,10 @@ const vendorFields = {
     .optional(),
   website: optionalText("Website", 500),
   notes: optionalText("Notes", 5000),
+  preferredContact: z
+    .enum(["call", "text", "email", "website"], { error: "Pick call, text, email or website" })
+    .nullable()
+    .optional(),
 };
 
 export const vendorInputSchema = z.object(vendorFields);

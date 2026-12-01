@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createVendorAction, updateVendorAction } from "@/app/actions/catalog";
-import type { Vendor } from "@/lib/types";
+import { CONTACT_METHODS, type ContactMethod, type Vendor } from "@/lib/types";
 import { blankToNull } from "@/lib/projects-view/format";
 
 type Draft = Record<Exclude<keyof Vendor, "id">, string>;
@@ -14,7 +14,16 @@ const toDraft = (v?: Vendor | null): Draft => ({
   email: v?.email ?? "",
   website: v?.website ?? "",
   notes: v?.notes ?? "",
+  preferredContact: v?.preferredContact ?? "",
 });
+
+/** Which saved detail each method needs, so the form can nudge when it's missing. */
+const NEEDS: Record<ContactMethod, { field: "phone" | "email" | "website"; label: string }> = {
+  call: { field: "phone", label: "phone number" },
+  text: { field: "phone", label: "phone number" },
+  email: { field: "email", label: "email" },
+  website: { field: "website", label: "website" },
+};
 
 /** Create (no `vendor`) or edit form for a contractor. */
 export default function VendorForm({
@@ -33,7 +42,8 @@ export default function VendorForm({
   const idp = editing ? `vendor-${vendor.id}` : "vendor-new";
 
   const set =
-    (field: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    (field: keyof Draft) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       setDraft((d) => ({ ...d, [field]: e.target.value }));
 
   async function handleSubmit(e: React.FormEvent) {
@@ -50,6 +60,7 @@ export default function VendorForm({
       email: blankToNull(draft.email),
       website: blankToNull(draft.website),
       notes: blankToNull(draft.notes),
+      preferredContact: (draft.preferredContact || null) as ContactMethod | null,
     };
     setSaving(true);
     try {
@@ -118,7 +129,7 @@ export default function VendorForm({
             className="mt-1 w-full"
           />
         </div>
-        <div className="sm:col-span-2">
+        <div>
           <label htmlFor={`${idp}-website`}>Website</label>
           <input
             id={`${idp}-website`}
@@ -127,6 +138,28 @@ export default function VendorForm({
             placeholder="aceplumbing.com"
             className="mt-1 w-full"
           />
+        </div>
+        <div>
+          <label htmlFor={`${idp}-contact`}>Preferred contact</label>
+          <select
+            id={`${idp}-contact`}
+            value={draft.preferredContact}
+            onChange={set("preferredContact")}
+            className="mt-1 w-full"
+          >
+            <option value="">No preference</option>
+            {CONTACT_METHODS.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+          {draft.preferredContact &&
+            !draft[NEEDS[draft.preferredContact as ContactMethod].field].trim() && (
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                Add their {NEEDS[draft.preferredContact as ContactMethod].label} too.
+              </p>
+            )}
         </div>
         <div className="sm:col-span-2">
           <label htmlFor={`${idp}-notes`}>Contractor&apos;s notes</label>

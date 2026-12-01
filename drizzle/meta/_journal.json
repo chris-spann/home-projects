@@ -36,6 +36,13 @@
       "when": 1796083095509,
       "tag": "0004_vendor_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796083273889,
+      "tag": "0005_vendor_preferred_contact",
+      "breakpoints": true
     }
   ]
 }
