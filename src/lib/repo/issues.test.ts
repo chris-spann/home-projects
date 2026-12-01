@@ -23,6 +23,7 @@ import {
   updateIssue,
   ValidationError,
 } from "./index";
+import { buildGraph } from "@/lib/graph";
 import { resetTestDb, setupTestDb } from "./test-utils";
 
 let db: Db;
@@ -541,5 +542,109 @@ describe("listActivity", () => {
     expect(all.map((x) => x.action)).toEqual(["updated", "created", "created"]);
     expect(await listActivity({ limit: 1 })).toHaveLength(1);
     expect(await listActivity({ issueId: "junk" })).toEqual([]);
+  });
+});
+
+// Blocked is derived, never stored: a task stops being blocked as soon as every task that
+// blocks it is closed (Done or Won't Do), however that blocker got closed. The "blocks" link
+// itself stays as a record.
+describe("closing a blocker unblocks what it blocks", () => {
+  const meta = async (id: string) => (await listIssues()).find((i) => i.id === id)!;
+  const graphNode = async (id: string) => {
+    const g = await getGraph();
+    return buildGraph(g.issues, g.links, { showCompleted: true }).nodes.find((n) => n.id === id)!;
+  };
+
+  it("Done unblocks in the list, Ready view, task page and graph; the link stays", async () => {
+    const a = await make({ title: "Bury the downspout line" });
+    const b = await make({ title: "Dig the swale" });
+    await addLink(a.id, b.id, "blocks", actor);
+    expect(await meta(b.id)).toMatchObject({ blocked: true, openBlockerIds: [a.id] });
+    expect((await graphNode(b.id)).state).toBe("blocked");
+
+    await updateIssue(a.id, { status: "done" }, actor);
+
+    expect(await meta(b.id)).toMatchObject({ blocked: false, openBlockerIds: [] });
+    expect((await listIssues({ blocked: true })).map((i) => i.id)).toEqual([]);
+    expect((await listIssues({ ready: true })).map((i) => i.id)).toEqual([b.id]);
+    const detail = (await getIssueDetail(b.id))!;
+    expect(detail.issue.blocked).toBe(false);
+    expect(detail.blockedBy.map((i) => i.id)).toEqual([a.id]); // still linked, just closed
+    expect(await graphNode(b.id)).toMatchObject({ blocked: false, state: "ready", ready: true });
+    const g = await getGraph();
+    expect(buildGraph(g.issues, g.links, { showCompleted: true }).edges).toEqual([
+      expect.objectContaining({ source: a.id, target: b.id, active: false }),
+    ]);
+  });
+
+  it("Won't Do unblocks too", async () => {
+    const a = await make({ title: "Hire a contractor" });
+    const b = await make({ title: "Dig the swale" });
+    await addLink(a.id, b.id, "blocks", actor);
+    await updateIssue(a.id, { status: "wont_do" }, actor);
+    expect(await meta(b.id)).toMatchObject({ blocked: false, openBlockerIds: [] });
+  });
+
+  it("stays blocked until the last open blocker closes", async () => {
+    const a = await make({ title: "Soil test" });
+    const c = await make({ title: "Regrade" });
+    const b = await make({ title: "Seedbed" });
+    await addLink(a.id, b.id, "blocks", actor);
+    await addLink(c.id, b.id, "blocks", actor);
+
+    await updateIssue(a.id, { status: "done" }, actor);
+    expect(await meta(b.id)).toMatchObject({ blocked: true, openBlockerIds: [c.id] });
+
+    await updateIssue(c.id, { status: "done" }, actor);
+    expect(await meta(b.id)).toMatchObject({ blocked: false, openBlockerIds: [] });
+  });
+
+  it("reopening a closed blocker blocks again", async () => {
+    const a = await make({ title: "Soil test" });
+    const b = await make({ title: "Seedbed" });
+    await addLink(a.id, b.id, "blocks", actor);
+    await updateIssue(a.id, { status: "done" }, actor);
+    await updateIssue(a.id, { status: "in_progress" }, actor);
+    expect(await meta(b.id)).toMatchObject({ blocked: true, openBlockerIds: [a.id] });
+  });
+
+  it("a blocker closed by finishing all its subtasks unblocks", async () => {
+    const a = await make({ title: "Clear the weeds" });
+    const s1 = await make({ type: "subtask", title: "Spray", parentId: a.id });
+    const s2 = await make({ type: "subtask", title: "Rake out", parentId: a.id });
+    const b = await make({ title: "Seed tall fescue" });
+    await addLink(a.id, b.id, "blocks", actor);
+
+    await updateIssue(s1.id, { status: "done" }, actor);
+    expect(await meta(b.id)).toMatchObject({ blocked: true });
+    await updateIssue(s2.id, { status: "done" }, actor);
+
+    expect((await meta(a.id)).status).toBe("done");
+    expect(await meta(b.id)).toMatchObject({ blocked: false, openBlockerIds: [] });
+  });
+
+  it("a blocker closed because its project was closed unblocks", async () => {
+    const epic = await make({ type: "epic", title: "Drainage" });
+    const a = await make({ title: "Bury the downspout line", parentId: epic.id });
+    const b = await make({ title: "Seed tall fescue" });
+    await addLink(a.id, b.id, "blocks", actor);
+
+    await updateIssue(epic.id, { status: "done" }, actor);
+
+    expect((await meta(a.id)).status).toBe("done");
+    expect(await meta(b.id)).toMatchObject({ blocked: false, openBlockerIds: [] });
+  });
+
+  it("completing a recurring blocker doesn't pass the block on to its next instance", async () => {
+    const a = await make({ title: "Clean gutters", recurrenceDays: 365, dueDate: "2027-11-15" });
+    const b = await make({ title: "Close-out review" });
+    await addLink(a.id, b.id, "blocks", actor);
+
+    await updateIssue(a.id, { status: "done" }, actor);
+
+    const next = (await listIssues()).find((i) => i.title === "Clean gutters" && i.id !== a.id)!;
+    expect(next.status).toBe("todo");
+    expect(next.blockingIds).toEqual([]);
+    expect(await meta(b.id)).toMatchObject({ blocked: false, openBlockerIds: [] });
   });
 });
