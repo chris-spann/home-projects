@@ -195,6 +195,24 @@ export const notes = pgTable(
   (t) => [index("notes_issue_idx").on(t.issueId, t.createdAt)],
 );
 
+// The "Ask Claude" thread on an issue: one shared conversation per issue, oldest first.
+// `role` is "user" (a household member asked; authorId set) or "assistant" (Claude replied;
+// authorId null). `sources` is a JSON string of [{url,title}] web pages Claude cited (DSQL has
+// no JSON columns); null when none.
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: id(),
+    issueId: uuid("issue_id").notNull(),
+    role: text("role").notNull().$type<"user" | "assistant">(),
+    authorId: uuid("author_id"),
+    body: text("body").notNull(),
+    sources: text("sources"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("chat_messages_issue_idx").on(t.issueId, t.createdAt)],
+);
+
 // The same running log, but about a contractor: calls, impressions, who to ask for.
 export const vendorNotes = pgTable(
   "vendor_notes",

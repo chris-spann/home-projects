@@ -32,6 +32,15 @@ describe("local storage", () => {
     expect(await storage.stat(key)).toBeNull();
   });
 
+  it("reads an object back, but not one over the size cap or one that's missing", async () => {
+    const storage = createLocalStorage(dir);
+    const key = buildAttachmentKey(ISSUE, "photo.jpg");
+    await storage.write(key, streamOf("jpegbytes"), 100);
+    expect(new TextDecoder().decode((await storage.read(key, 100))!)).toBe("jpegbytes");
+    expect(await storage.read(key, 4)).toBeNull();
+    expect(await storage.read(buildAttachmentKey(ISSUE, "gone.jpg"), 100)).toBeNull();
+  });
+
   it("refuses bodies over the limit and leaves nothing behind", async () => {
     const storage = createLocalStorage(dir);
     const key = buildAttachmentKey(ISSUE, "big.txt");

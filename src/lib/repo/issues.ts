@@ -586,6 +586,7 @@ export async function deleteIssue(
     }
     await tx.delete(t.quotes).where(inArray(t.quotes.issueId, ids));
     await tx.delete(t.notes).where(inArray(t.notes.issueId, ids));
+    await tx.delete(t.chatMessages).where(inArray(t.chatMessages.issueId, ids));
     // Reviews outlive the task; they just stop pointing at it.
     await tx
       .update(t.vendorReviews)

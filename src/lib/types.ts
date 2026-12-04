@@ -247,6 +247,25 @@ export interface Note {
   updatedAt: string;
 }
 
+/** A web page Claude cited in a reply. */
+export interface ChatSource {
+  url: string;
+  title: string | null;
+}
+
+/** One message in an issue's "Ask Claude" thread. */
+export interface ChatMessage {
+  id: string;
+  issueId: string;
+  role: "user" | "assistant";
+  /** The household member who asked; null for Claude's replies. */
+  authorId: string | null;
+  authorName: string | null;
+  body: string;
+  sources: ChatSource[];
+  createdAt: string;
+}
+
 export interface IssueDetail {
   issue: IssueWithMeta;
   parent: IssueWithMeta | null;

@@ -65,5 +65,8 @@ export { getUserSetting, setUserSetting } from "./settings";
 export { addNote, deleteNote, updateNote } from "./notes";
 export { addVendorNote, deleteVendorNote, listVendorNotes, updateVendorNote } from "./vendor-notes";
 
+// ---- "Ask Claude" threads ----
+export { addChatMessage, getChatThread, listChatMessages, MAX_QUESTION } from "./chat";
+
 // ---- Contractor reviews ----
 export { addReview, deleteReview, listReviews, ratingSummaries, updateReview } from "./reviews";

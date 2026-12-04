@@ -2,7 +2,7 @@
 // Files live under ./data/uploads (gitignored with the rest of ./data).
 import "server-only";
 import { createWriteStream } from "node:fs";
-import { mkdir, rename, rm, stat } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -38,6 +38,17 @@ export function createLocalStorage(rootDir: string): LocalAttachmentStorage {
       try {
         const s = await stat(filePath(key));
         return s.isFile() ? { sizeBytes: s.size } : null;
+      } catch {
+        return null;
+      }
+    },
+
+    async read(key, maxBytes) {
+      try {
+        const full = filePath(key);
+        const s = await stat(full);
+        if (!s.isFile() || s.size > maxBytes) return null;
+        return new Uint8Array(await readFile(full));
       } catch {
         return null;
       }
