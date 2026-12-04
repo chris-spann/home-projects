@@ -197,8 +197,10 @@ export const notes = pgTable(
 
 // The "Ask Claude" thread on an issue: one shared conversation per issue, oldest first.
 // `role` is "user" (a household member asked; authorId set) or "assistant" (Claude replied;
-// authorId null). `sources` is a JSON string of [{url,title}] web pages Claude cited (DSQL has
-// no JSON columns); null when none.
+// authorId null). JSON is stored as text (DSQL has no JSON columns):
+//  - `sources`: [{url,title}] web pages Claude cited; null when none.
+//  - `attachmentIds`: photos the asker attached to the question; null when none.
+//  - `proposals`: changes Claude suggested, each with its applied/dismissed state; null when none.
 export const chatMessages = pgTable(
   "chat_messages",
   {
@@ -208,10 +210,41 @@ export const chatMessages = pgTable(
     authorId: uuid("author_id"),
     body: text("body").notNull(),
     sources: text("sources"),
+    attachmentIds: text("attachment_ids"),
+    proposals: text("proposals"),
     createdAt: createdAt(),
   },
   (t) => [index("chat_messages_issue_idx").on(t.issueId, t.createdAt)],
 );
+
+// What each Claude answer cost, kept even when its issue is deleted (it's the bill).
+export const aiUsage = pgTable(
+  "ai_usage",
+  {
+    id: id(),
+    issueId: uuid("issue_id"),
+    userId: uuid("user_id"),
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").notNull(),
+    outputTokens: integer("output_tokens").notNull(),
+    cacheWriteTokens: integer("cache_write_tokens").notNull(),
+    cacheReadTokens: integer("cache_read_tokens").notNull(),
+    webSearches: integer("web_searches").notNull(),
+    // Estimated cost in millionths of a dollar (an answer costs cents, so cents are too coarse).
+    costMicros: integer("cost_micros").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("ai_usage_created_idx").on(t.createdAt)],
+);
+
+// Household-wide settings (one row per key), e.g. the home profile Claude is given. Value is a
+// JSON string.
+export const householdSettings = pgTable("household_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedBy: uuid("updated_by"),
+  updatedAt: updatedAt(),
+});
 
 // The same running log, but about a contractor: calls, impressions, who to ask for.
 export const vendorNotes = pgTable(

@@ -7,6 +7,8 @@ const TABLES = [
   "activity",
   "notes",
   "chat_messages",
+  "ai_usage",
+  "household_settings",
   "vendor_reviews",
   "vendor_notes",
   "attachments",

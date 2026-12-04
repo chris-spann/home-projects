@@ -1,14 +1,18 @@
 // What Claude knows about the page it's asked from: the item, its description (often the
 // step-by-step plan), where it sits in its project, how far along everything is, and the
-// household's notes, history, quotes and contractor. Rebuilt on every question, so Claude always
-// sees the current state. Pure (no I/O) so it can be tested.
+// household's notes, history, quotes and contractors, the house itself, and which photos exist
+// (Claude asks to see them with view_photos). Rebuilt on every question, so Claude always sees
+// the current state. Pure (no I/O) so it can be tested.
 import { formatActivity, type NameLookup } from "@/lib/issues-view/activity";
+import { parseSteps } from "@/lib/domain/checklist";
 import { formatCents } from "@/lib/domain/rollup";
 import {
   CLOSED_STATUSES,
   ISSUE_STATUSES,
   ISSUE_TYPES,
   PRIORITIES,
+  type Attachment,
+  type HomeProfile,
   type IssueDetail,
   type IssueWithMeta,
   type Vendor,
@@ -19,15 +23,6 @@ export const MAX_ACTIVITY = 40;
 /** Most recent notes included. */
 export const MAX_NOTES = 30;
 
-export interface ContextPhoto {
-  filename: string;
-  kind: string;
-  /** True when the image itself is attached for Claude to see. */
-  included: boolean;
-  /** Why it isn't, when it isn't. */
-  skippedReason?: string;
-}
-
 export interface ContextInput {
   detail: IssueDetail;
   /** Every issue in the household (for the project tree). */
@@ -36,7 +31,7 @@ export interface ContextInput {
   /** id -> name for users, rooms, vendors and issues, for history sentences. */
   names: NameLookup;
   today: string;
-  photos: ContextPhoto[];
+  home: HomeProfile;
 }
 
 const label = (list: { value: string; label: string }[], v: string) =>
@@ -198,37 +193,72 @@ function quotesAndContractors(input: ContextInput): string {
     .join("\n");
 }
 
-function photosSection(photos: ContextPhoto[]): string {
-  if (!photos.length) return "(no photos on this item)";
-  let n = 0;
-  return photos
-    .map((p) =>
-      p.included
-        ? `- Image ${++n}: ${p.filename} (${p.kind})`
-        : `- Not attached: ${p.filename} (${p.kind}) — ${p.skippedReason ?? "not shown"}`,
-    )
+/** Every contractor, so a quote can name one. */
+function contractorList(vendors: Vendor[]): string {
+  if (!vendors.length) return "(none yet)";
+  return vendors.map((v) => `- id ${v.id}: ${v.name}${v.trade ? ` (${v.trade})` : ""}`).join("\n");
+}
+
+/** Files on the item. Claude sees an image only by calling view_photos with its id. */
+function photosSection(attachments: Attachment[]): string {
+  if (!attachments.length) return "(no photos or files on this item)";
+  return [...attachments]
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+    .map((a) => {
+      const what = `${a.filename} (${a.kind}, added ${a.createdAt.slice(0, 10)})`;
+      return a.contentType.startsWith("image/")
+        ? `- id ${a.id}: ${what}`
+        : `- ${what}: not an image, can't be viewed`;
+    })
     .join("\n");
+}
+
+function checklistSection(description: string | null): string | null {
+  const steps = parseSteps(description);
+  if (!steps.length) return null;
+  const done = steps.filter((s) => s.done).length;
+  const next = steps.find((s) => !s.done);
+  return [
+    `${done} of ${steps.length} steps ticked as done.${next ? ` First unticked: step ${next.index}.` : ""}`,
+    ...steps.map((s) => `- Step ${s.index} [${s.done ? "x" : " "}] ${s.text}`),
+  ].join("\n");
+}
+
+function homeSection(h: HomeProfile): string {
+  const local = [h.city, h.region, h.postalCode].filter(Boolean);
+  // The country alone (it defaults to US) doesn't count as filling the profile in.
+  const place = local.length ? [...local, h.country].filter(Boolean).join(", ") : "";
+  const lines = [
+    place && `Location: ${place}`,
+    h.yearBuilt && `Built: ${h.yearBuilt}`,
+    h.homeType && `Type: ${h.homeType}`,
+    h.about && `About the house:\n${h.about}`,
+  ].filter(Boolean);
+  return lines.length
+    ? lines.join("\n")
+    : "(not filled in yet: the household can add it on the Your house page)";
 }
 
 /** The context block that opens every conversation with Claude. */
 export function buildIssueContext(input: ContextInput): string {
   const { detail } = input;
   const root = rootOf(detail);
-  const included = input.photos.filter((p) => p.included);
   const description = detail.issue.description?.trim();
+  const checklist = checklistSection(detail.issue.description);
   const path = [...detail.ancestors, detail.issue].map((a) => ref(a)).join(" > ");
 
   return [
     `<today>${input.today}</today>`,
+    `<house>\n${homeSection(input.home)}\n</house>`,
     `<page>The user is looking at ${ref(detail.issue)}.\nLocation: ${path}</page>`,
     `<current_item>\n${currentItem(input)}\n</current_item>`,
     `<description>\n${description || "(no description)"}\n</description>`,
+    ...(checklist ? [`<checklist>\n${checklist}\n</checklist>`] : []),
     `<project_tree root="${root.title.replace(/"/g, "'")}">\n${projectTree(input)}\n</project_tree>`,
     `<notes newest_first="true">\n${notesSection(detail)}\n</notes>`,
     `<history newest_first="true">\n${activitySection(input)}\n</history>`,
     `<quotes_and_contractors>\n${quotesAndContractors(input)}\n</quotes_and_contractors>`,
-    `<photos>\n${photosSection(input.photos)}${
-      included.length ? "\nThe included images follow, in this order." : ""
-    }\n</photos>`,
+    `<contractors>\n${contractorList(input.vendors)}\n</contractors>`,
+    `<photos>\n${photosSection(detail.attachments)}\n</photos>`,
   ].join("\n\n");
 }

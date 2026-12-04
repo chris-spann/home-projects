@@ -1,80 +1,42 @@
-// Collects everything Claude should know about an issue page: loads it from the database and
-// storage, then hands it to the pure context builder.
+// Collects what Claude should know about an issue page (from the database), and loads photos
+// from storage when they're needed: ones attached to questions, and ones Claude asks to see.
 import "server-only";
-import { getIssueDetail, listIssues, listRooms, listUsers, listVendors } from "@/lib/repo";
+import {
+  getHomeProfile,
+  getIssueDetail,
+  listIssues,
+  listRooms,
+  listUsers,
+  listVendors,
+} from "@/lib/repo";
 import { getStorage } from "@/lib/storage";
 import { todayISO } from "@/lib/issues-view/format";
 import type { NameLookup } from "@/lib/issues-view/activity";
-import type { Attachment, IssueDetail } from "@/lib/types";
-import { buildIssueContext, type ContextPhoto } from "./context";
-import { isClaudeImageType, type ChatImage } from "./prompt";
+import type { Attachment, HomeProfile, IssueDetail, Vendor } from "@/lib/types";
+import { buildIssueContext } from "./context";
+import { isClaudeImageType, type LoadedPhoto } from "./prompt";
 
-/** Newest photos sent along; more is rarely useful and every image costs tokens each turn. */
-export const MAX_IMAGES = 6;
-/** The API takes images up to 5 MB once base64-encoded, which is ~3.75 MB of file. */
+/** The API takes images up to 5 MB once base64-encoded, which is ~3.75 MB of file. Uploads are
+ *  shrunk in the browser to well under this; older or PNG files might not be. */
 const MAX_IMAGE_BYTES = 3_750_000;
-/** Keeps a request with several photos well under the API's 32 MB limit. */
-const MAX_TOTAL_IMAGE_BYTES = 15_000_000;
-
-async function loadPhotos(
-  attachments: Attachment[],
-): Promise<{ photos: ContextPhoto[]; images: ChatImage[] }> {
-  const pictures = attachments
-    .filter((a) => a.contentType.startsWith("image/"))
-    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-  const photos: ContextPhoto[] = [];
-  const images: ChatImage[] = [];
-  let total = 0;
-  const storage = getStorage();
-
-  for (const a of pictures) {
-    const skip = (skippedReason: string) =>
-      photos.push({ filename: a.filename, kind: a.kind, included: false, skippedReason });
-    if (!isClaudeImageType(a.contentType)) {
-      skip("a format Claude can't read");
-      continue;
-    }
-    if (images.length >= MAX_IMAGES) {
-      skip(`only the ${MAX_IMAGES} newest photos are shown`);
-      continue;
-    }
-    if (a.sizeBytes > MAX_IMAGE_BYTES || total + a.sizeBytes > MAX_TOTAL_IMAGE_BYTES) {
-      skip("file too large to send");
-      continue;
-    }
-    let bytes: Uint8Array | null = null;
-    try {
-      bytes = await storage.read(a.s3Key, MAX_IMAGE_BYTES);
-    } catch (err) {
-      console.error("Couldn't read a photo for Claude", { attachmentId: a.id, err });
-    }
-    if (!bytes) {
-      skip("couldn't be loaded");
-      continue;
-    }
-    total += bytes.length;
-    images.push({ mediaType: a.contentType, data: Buffer.from(bytes).toString("base64") });
-    photos.push({ filename: a.filename, kind: a.kind, included: true });
-  }
-  return { photos, images };
-}
 
 export interface GatheredContext {
   detail: IssueDetail;
+  vendors: Vendor[];
+  home: HomeProfile;
   context: string;
-  images: ChatImage[];
 }
 
 /** Null when the issue doesn't exist. */
 export async function gatherIssueContext(issueId: string): Promise<GatheredContext | null> {
   const detail = await getIssueDetail(issueId);
   if (!detail) return null;
-  const [issues, rooms, vendors, users, { photos, images }] = await Promise.all([
+  const [issues, rooms, vendors, users, home] = await Promise.all([
     listIssues(),
     listRooms(),
     listVendors(),
     listUsers(),
-    loadPhotos(detail.attachments),
+    getHomeProfile(),
   ]);
   const names: NameLookup = Object.fromEntries([
     ...users.map((u) => [u.id, u.name]),
@@ -82,13 +44,56 @@ export async function gatherIssueContext(issueId: string): Promise<GatheredConte
     ...vendors.map((v) => [v.id, v.name]),
     ...issues.map((i) => [i.id, `“${i.title}”`]),
   ]);
-  const context = buildIssueContext({
-    detail,
-    issues,
-    vendors,
-    names,
-    today: todayISO(),
-    photos,
-  });
-  return { detail, context, images };
+  const context = buildIssueContext({ detail, issues, vendors, names, today: todayISO(), home });
+  return { detail, vendors, home, context };
+}
+
+/**
+ * Loads the given photos of an issue for Claude. Each id ends up in `loaded`, or in `problems`
+ * with a reason Claude can pass on.
+ */
+export async function loadPhotos(
+  attachments: Attachment[],
+  ids: string[],
+): Promise<{ loaded: Map<string, LoadedPhoto>; problems: Map<string, string> }> {
+  const byId = new Map(attachments.map((a) => [a.id, a]));
+  const loaded = new Map<string, LoadedPhoto>();
+  const problems = new Map<string, string>();
+  const storage = getStorage();
+  await Promise.all(
+    [...new Set(ids)].map(async (id) => {
+      const a = byId.get(id);
+      if (!a) return void problems.set(id, "no photo with that id on this item");
+      if (!isClaudeImageType(a.contentType)) {
+        return void problems.set(id, `${a.filename} isn't an image Claude can read`);
+      }
+      if (a.sizeBytes > MAX_IMAGE_BYTES) {
+        return void problems.set(id, `${a.filename} is too large to send (over 3.75 MB)`);
+      }
+      try {
+        const bytes = await storage.read(a.s3Key, MAX_IMAGE_BYTES);
+        if (!bytes) return void problems.set(id, `${a.filename} couldn't be loaded`);
+        loaded.set(id, {
+          filename: a.filename,
+          mediaType: a.contentType,
+          data: Buffer.from(bytes).toString("base64"),
+        });
+      } catch (err) {
+        console.error("Couldn't read a photo for Claude", { attachmentId: id, err });
+        problems.set(id, `${a.filename} couldn't be loaded`);
+      }
+    }),
+  );
+  return { loaded, problems };
+}
+
+/** For web search: where the house is, when the profile says. */
+export function searchLocation(home: HomeProfile) {
+  if (!home.city && !home.region) return undefined;
+  return {
+    type: "approximate" as const,
+    ...(home.city && { city: home.city }),
+    ...(home.region && { region: home.region }),
+    ...(home.country && { country: home.country }),
+  };
 }

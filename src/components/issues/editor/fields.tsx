@@ -5,6 +5,7 @@
 import { useState } from "react";
 import PriorityIcon from "@/components/PriorityIcon";
 import Picker, { Chevron, type PickerOption } from "@/components/ui/Picker";
+import { parseSteps, setStepsDone, stepsProgress } from "@/lib/domain/checklist";
 import { centsToInput, formatDate, isOverdue, parseDollars } from "@/lib/issues-view/format";
 import { PRIORITIES, type Priority } from "@/lib/types";
 import { useIssueEditor } from "./IssueEditor";
@@ -101,18 +102,67 @@ export function DescriptionField() {
       </div>
     );
   }
+  const steps = parseSteps(issue.description);
+  const stepAt = new Map(steps.map((s) => [s.line, s]));
+  const doneCount = steps.filter((s) => s.done).length;
+
+  /** Tick or untick a step; on an item without sub-items, progress follows the ticks. */
+  function toggle(index: number, done: boolean) {
+    const description = setStepsDone(issue.description ?? "", [index], done);
+    const progress = issue.progressFromChildren
+      ? undefined
+      : (stepsProgress(parseSteps(description)) ?? undefined);
+    save({ description, ...(progress !== undefined && { progress }) });
+  }
+
   return (
-    <div
-      tabIndex={0}
-      role="button"
-      onClick={() => {
-        setDraft(issue.description ?? "");
-        setEditing(true);
-      }}
-      onKeyDown={(e) => e.key === "Enter" && setEditing(true)}
-      className="-mx-2 min-h-12 cursor-text rounded-lg px-2 py-1.5 text-sm leading-relaxed whitespace-pre-wrap hover:bg-[var(--bg)]"
-    >
-      {issue.description || <span className="text-[var(--muted)]">Add a description…</span>}
+    <div>
+      {steps.length > 0 && (
+        <p className="mb-1 text-xs text-[var(--muted)]">
+          {doneCount} of {steps.length} steps done
+          {!issue.progressFromChildren && " · ticking steps sets progress"}
+        </p>
+      )}
+      <div
+        tabIndex={0}
+        role="button"
+        onClick={() => {
+          setDraft(issue.description ?? "");
+          setEditing(true);
+        }}
+        onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && setEditing(true)}
+        className="-mx-2 min-h-12 cursor-text rounded-lg px-2 py-1.5 text-sm leading-relaxed whitespace-pre-wrap hover:bg-[var(--bg)]"
+      >
+        {!issue.description ? (
+          <span className="text-[var(--muted)]">Add a description…</span>
+        ) : steps.length === 0 ? (
+          issue.description
+        ) : (
+          issue.description.split("\n").map((line, n) => {
+            const step = stepAt.get(n);
+            if (!step) return <div key={n}>{line || "\u00a0"}</div>;
+            return (
+              <label
+                key={n}
+                className="-mx-1 flex cursor-pointer items-start gap-2 rounded px-1 py-0.5 text-sm font-normal text-[var(--ink)] hover:bg-[var(--accent-soft)]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <input
+                  type="checkbox"
+                  checked={step.done}
+                  onChange={(e) => toggle(step.index, e.target.checked)}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
+                  aria-label={`Step ${step.index}`}
+                />
+                <span className={step.done ? "text-[var(--muted)] line-through" : undefined}>
+                  <span className="text-[var(--muted)]">{step.index}.</span> {step.text}
+                </span>
+              </label>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }

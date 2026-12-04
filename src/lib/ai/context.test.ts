@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeIssue } from "@/lib/issues-view/fixtures";
-import type { IssueDetail, IssueWithMeta, Vendor } from "@/lib/types";
+import { EMPTY_HOME_PROFILE, type IssueDetail, type IssueWithMeta, type Vendor } from "@/lib/types";
 import { buildIssueContext, MAX_ACTIVITY, type ContextInput } from "./context";
 
 const project = makeIssue({
@@ -117,7 +117,7 @@ function input(overrides: Partial<ContextInput> = {}): ContextInput {
     vendors,
     names: {},
     today: "2026-12-04",
-    photos: [],
+    home: EMPTY_HOME_PROFILE,
     ...overrides,
   };
 }
@@ -170,25 +170,64 @@ describe("buildIssueContext", () => {
     expect(history).not.toContain("2026-01-01");
   });
 
-  it("numbers the attached photos and says why others were left out", () => {
+  it("lists photos by id (not the images) and other files as unviewable", () => {
+    const file = (id: string, filename: string, contentType: string, createdAt: string) => ({
+      id,
+      issueId: "t",
+      s3Key: `issues/t/${filename}`,
+      filename,
+      contentType,
+      sizeBytes: 1000,
+      kind: "photo" as const,
+      uploadedBy: null,
+      createdAt,
+    });
     const text = buildIssueContext(
       input({
-        photos: [
-          { filename: "before.jpg", kind: "before", included: true },
-          {
-            filename: "huge.jpg",
-            kind: "photo",
-            included: false,
-            skippedReason: "file too large to send",
-          },
-          { filename: "leak.png", kind: "photo", included: true },
-        ],
+        detail: detailFor({
+          attachments: [
+            file("ph1", "before.jpg", "image/jpeg", "2026-11-01T00:00:00.000Z"),
+            file("pdf1", "manual.pdf", "application/pdf", "2026-11-03T00:00:00.000Z"),
+            file("ph2", "leak.png", "image/png", "2026-11-02T00:00:00.000Z"),
+          ],
+        }),
       }),
     );
-    expect(text).toContain("- Image 1: before.jpg (before)");
-    expect(text).toContain("- Not attached: huge.jpg (photo) — file too large to send");
-    expect(text).toContain("- Image 2: leak.png (photo)");
-    expect(text).toContain("The included images follow, in this order.");
+    const photos = text.split("<photos>")[1].split("</photos>")[0].trim().split("\n");
+    expect(photos).toEqual([
+      "- manual.pdf (photo, added 2026-11-03): not an image, can't be viewed",
+      "- id ph2: leak.png (photo, added 2026-11-02)",
+      "- id ph1: before.jpg (photo, added 2026-11-01)",
+    ]);
+  });
+
+  it("shows the description's checklist, the house and every contractor", () => {
+    const withSteps = { ...task, description: "STEPS\n1. [x] Shut off water\n2. Disconnect drain" };
+    const text = buildIssueContext(
+      input({
+        detail: detailFor({ issue: withSteps }),
+        home: {
+          ...EMPTY_HOME_PROFILE,
+          city: "Nashville",
+          region: "TN",
+          yearBuilt: 1987,
+          about: "Crawlspace; 200 A panel",
+        },
+      }),
+    );
+    expect(text).toContain(
+      "<checklist>\n1 of 2 steps ticked as done. First unticked: step 2.\n- Step 1 [x] Shut off water\n- Step 2 [ ] Disconnect drain\n</checklist>",
+    );
+    expect(text).toContain("Location: Nashville, TN, US");
+    expect(text).toContain("Built: 1987");
+    expect(text).toContain("Crawlspace; 200 A panel");
+    expect(text).toContain("- id v1: Pat's Plumbing (Plumber)");
+
+    const bare = buildIssueContext(
+      input({ detail: detailFor({ issue: { ...task, description: "Swap the old vanity." } }) }),
+    );
+    expect(bare).not.toContain("<checklist>");
+    expect(bare).toContain("(not filled in yet");
   });
 
   it("works for a project page and a task with no project", () => {
