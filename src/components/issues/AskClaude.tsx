@@ -444,7 +444,7 @@ export default function AskClaude({
       <dialog
         ref={dialog}
         aria-label="Ask Claude"
-        className="m-0 ml-auto h-dvh max-h-none w-full max-w-none bg-[var(--bg)] p-0 text-[var(--ink)] shadow-2xl backdrop:bg-black/30 sm:max-w-md sm:border-l sm:border-[var(--border)]"
+        className="slide-over m-0 ml-auto h-dvh max-h-none w-full max-w-none bg-[var(--bg)] p-0 text-[var(--ink)] shadow-2xl sm:max-w-md sm:border-l sm:border-[var(--border)]"
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current?.close(); // backdrop click
         }}
