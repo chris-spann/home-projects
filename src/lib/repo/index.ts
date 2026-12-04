@@ -65,5 +65,25 @@ export { getUserSetting, setUserSetting } from "./settings";
 export { addNote, deleteNote, updateNote } from "./notes";
 export { addVendorNote, deleteVendorNote, listVendorNotes, updateVendorNote } from "./vendor-notes";
 
+// ---- "Ask Claude" threads ----
+export {
+  addChatMessage,
+  getChatMessage,
+  getChatThread,
+  MAX_QUESTION,
+  MAX_QUESTION_PHOTOS,
+  reopenChatProposal,
+  resolveChatProposal,
+} from "./chat";
+
+// ---- Household settings (home profile) and Claude usage ----
+export {
+  aiUsageSince,
+  getHomeProfile,
+  recordAiUsage,
+  saveHomeProfile,
+  type UsageTotals,
+} from "./household";
+
 // ---- Contractor reviews ----
 export { addReview, deleteReview, listReviews, ratingSummaries, updateReview } from "./reviews";

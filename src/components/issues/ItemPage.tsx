@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { itemHref, looksLikeId } from "@/lib/routes";
 import { requireUser } from "@/lib/auth/session";
 import {
+  getChatThread,
   getIssueDetail,
   listIssues,
   listRooms,
@@ -15,6 +16,7 @@ import { todayISO } from "@/lib/issues-view/format";
 import type { NameLookup } from "@/lib/issues-view/activity";
 import AttachmentsPanel from "@/components/attachments/AttachmentsPanel";
 import ActivityTimeline from "@/components/issues/ActivityTimeline";
+import AskClaude from "@/components/issues/AskClaude";
 import BudgetSection from "@/components/issues/BudgetSection";
 import ChildrenSection from "@/components/issues/ChildrenSection";
 import IssueForm from "@/components/issues/IssueForm";
@@ -67,11 +69,12 @@ export default async function ItemPage({
     redirect(itemHref(detail.issue, edit));
   }
 
-  const [issues, rooms, vendors, users] = await Promise.all([
+  const [issues, rooms, vendors, users, chat] = await Promise.all([
     listIssues(),
     listRooms(),
     listVendors(),
     listUsers(),
+    getChatThread(id),
   ]);
   const { issue } = detail;
   const today = todayISO();
@@ -123,6 +126,14 @@ export default async function ItemPage({
         ancestors={detail.ancestors.map(({ id, title, type, slug }) => ({ id, title, type, slug }))}
         blockers={blockers}
         mapHref={dependencyMapHref(detail)}
+        askClaude={
+          <AskClaude
+            issueId={issue.id}
+            issueType={issue.type}
+            issueTitle={issue.title}
+            initialMessages={chat}
+          />
+        }
       />
       {/* Phones: progress, details, then everything else. Desktop: details in a sticky rail. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">

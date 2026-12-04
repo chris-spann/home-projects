@@ -60,6 +60,23 @@ export function createS3Storage(bucket: string, region?: string): S3AttachmentSt
       }
     },
 
+    async read(key, maxBytes) {
+      try {
+        const res = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+        if (!res.Body || (res.ContentLength ?? 0) > maxBytes) {
+          res.Body?.transformToWebStream().cancel();
+          return null;
+        }
+        const bytes = await res.Body.transformToByteArray();
+        return bytes.length > maxBytes ? null : bytes;
+      } catch (err) {
+        const status = (err as { $metadata?: { httpStatusCode?: number } }).$metadata
+          ?.httpStatusCode;
+        if (status === 404 || status === 403) return null;
+        throw err;
+      }
+    },
+
     async deleteObjects(keys) {
       const unique = [...new Set(keys.filter(Boolean))];
       for (let i = 0; i < unique.length; i += 1000) {

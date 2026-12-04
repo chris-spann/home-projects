@@ -22,12 +22,15 @@ export default function IssueHeader({
   ancestors,
   blockers,
   mapHref,
+  askClaude,
 }: {
   /** Root project down to the direct parent. */
   ancestors: Ref[];
   /** Open tasks blocking this one. */
   blockers: Ref[];
   mapHref: string;
+  /** The "Ask Claude" button (and its panel), first in the chip row. */
+  askClaude?: React.ReactNode;
 }) {
   const { issue, save } = useIssueEditor();
   const repeat = REPEAT_PRESETS.find((p) => p.days === issue.recurrenceDays)?.label;
@@ -66,6 +69,7 @@ export default function IssueHeader({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <StatusPicker size="lg" status={issue.status} onChange={(status) => save({ status })} />
         <PriorityField />
+        {askClaude}
         <Link
           href={mapHref}
           className={`${chip} bg-[var(--surface)] text-[var(--ink)] ring-[var(--border)] hover:bg-[var(--bg)] hover:text-[var(--accent)]`}

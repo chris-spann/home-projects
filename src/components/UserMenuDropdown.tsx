@@ -76,6 +76,9 @@ export default function UserMenuDropdown({ name, email }: { name: string; email:
           <Link role="menuitem" href="/rooms" className={item}>
             Rooms
           </Link>
+          <Link role="menuitem" href="/house" className={item}>
+            Your house
+          </Link>
           <form action={signOutAction} className="border-t border-[var(--border)]">
             <button role="menuitem" type="submit" className={`${item} text-[var(--danger)]`}>
               Sign out

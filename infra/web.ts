@@ -12,6 +12,11 @@ const isProduction = $app.stage === "production";
 /** Random string used to HMAC session tokens: `npx sst secret set SessionSecret <value>`. */
 export const sessionSecret = new sst.Secret("SessionSecret");
 
+/** Anthropic API key for the "Ask Claude" panel: `npx sst secret set AnthropicApiKey <key>`.
+ *  COST: billed by Anthropic per token (Claude Opus 5.5) plus $10 per 1,000 web searches;
+ *  a household asking ~100 questions a month should expect a few dollars. */
+export const anthropicApiKey = new sst.Secret("AnthropicApiKey");
+
 // Optional custom domain, read at deploy time:
 //   HP_DOMAIN=projects.example.com            (DNS in Route 53 in this AWS account)
 //   HP_DOMAIN_CERT_ARN=arn:aws:acm:us-east-1… (DNS elsewhere: bring an ACM cert, add the CNAME)
@@ -24,7 +29,7 @@ const domain = domainName
   : undefined;
 
 export const site = new sst.aws.Nextjs("Web", {
-  link: [database, uploads, sessionSecret],
+  link: [database, uploads, sessionSecret, anthropicApiKey],
   // Linking already grants these; listed explicitly so the IAM intent is visible here.
   permissions: [
     {
@@ -40,11 +45,15 @@ export const site = new sst.aws.Nextjs("Web", {
     // Plain env var so app code doesn't depend on the SST runtime SDK. It's visible to anyone
     // who can read the Lambda's configuration in this account.
     SESSION_SECRET: sessionSecret.value,
+    ANTHROPIC_API_KEY: anthropicApiKey.value,
   },
   domain,
   server: {
     architecture: "arm64", // ~20% cheaper per GB-second than x86
     memory: "1024 MB",
+    // Claude's answers (with web searches) can take longer than the 20 s default. 60 s is
+    // CloudFront's limit without a quota increase; the chat route stops itself at ~50 s.
+    timeout: "60 seconds",
   },
 });
 

@@ -247,6 +247,94 @@ export interface Note {
   updatedAt: string;
 }
 
+/** A web page Claude cited in a reply. */
+export interface ChatSource {
+  url: string;
+  title: string | null;
+}
+
+/** Fields Claude may suggest changing on the item it's asked about. */
+export type ProposedPatch = Partial<
+  Pick<
+    Issue,
+    | "status"
+    | "priority"
+    | "progress"
+    | "startDate"
+    | "dueDate"
+    | "estCostCents"
+    | "actualCostCents"
+    | "onHold"
+    | "onHoldReason"
+  >
+>;
+
+/** A change Claude suggested, which someone in the household can apply or dismiss. */
+export type ProposalChange =
+  | { kind: "update_item"; patch: ProposedPatch }
+  | { kind: "add_subtasks"; items: { title: string; description: string | null }[] }
+  | { kind: "add_note"; body: string }
+  | { kind: "check_steps"; steps: number[]; done: boolean }
+  | {
+      kind: "add_quote";
+      vendorId: string;
+      vendorName: string;
+      amountCents: number;
+      notes: string | null;
+    };
+
+export type ChatProposal = ProposalChange & {
+  /** The tool call's id; unique within the message. */
+  id: string;
+  /** Claude's one-line reason. */
+  why: string | null;
+  status: "pending" | "applied" | "dismissed";
+  resolvedByName: string | null;
+  resolvedAt: string | null;
+};
+
+/** One message in an issue's "Ask Claude" thread. */
+export interface ChatMessage {
+  id: string;
+  issueId: string;
+  role: "user" | "assistant";
+  /** The household member who asked; null for Claude's replies. */
+  authorId: string | null;
+  authorName: string | null;
+  body: string;
+  sources: ChatSource[];
+  /** Photos attached to a question (attachment ids on the issue). */
+  attachmentIds: string[];
+  /** Changes Claude suggested in a reply. */
+  proposals: ChatProposal[];
+  createdAt: string;
+}
+
+/** Facts about the house that Claude gets with every question. Blank = unknown. */
+export interface HomeProfile {
+  city: string;
+  /** State or province. */
+  region: string;
+  postalCode: string;
+  /** Two-letter country code. */
+  country: string;
+  yearBuilt: number | null;
+  /** "Single-family, 2 stories, crawlspace", … */
+  homeType: string;
+  /** Systems, appliances, quirks: panel size, water heater, roof age, septic, … */
+  about: string;
+}
+
+export const EMPTY_HOME_PROFILE: HomeProfile = {
+  city: "",
+  region: "",
+  postalCode: "",
+  country: "US",
+  yearBuilt: null,
+  homeType: "",
+  about: "",
+};
+
 export interface IssueDetail {
   issue: IssueWithMeta;
   parent: IssueWithMeta | null;

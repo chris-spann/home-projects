@@ -14,6 +14,8 @@ interface BaseStorage {
   createUploadUrl(key: string, contentType: string, sizeBytes: number): Promise<string>;
   /** Size of a stored object, or null if it doesn't exist (yet). */
   stat(key: string): Promise<StoredObjectInfo | null>;
+  /** The object's bytes, or null if it doesn't exist or is bigger than maxBytes. */
+  read(key: string, maxBytes: number): Promise<Uint8Array | null>;
   /** Best-effort bulk delete; missing keys are ignored. */
   deleteObjects(keys: string[]): Promise<void>;
 }
